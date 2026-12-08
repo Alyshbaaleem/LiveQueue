@@ -76,7 +76,7 @@ export async function setStaffActiveStatus({
   const updated = await User.findOneAndUpdate(
     { _id: targetUserId, businessId },
     { $set: { isActive } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!isActive && typeof onDeactivate === 'function') {
