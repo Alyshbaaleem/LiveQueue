@@ -5,6 +5,7 @@ import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.routes.js';
 import { businessRouter } from './routes/business.routes.js';
+import { queueRouter } from './routes/queue.routes.js';
 import { staffRouter } from './routes/staff.routes.js';
 
 export function createApp() {
@@ -23,6 +24,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/staff', staffRouter);
   app.use('/api/business', businessRouter);
+  app.use('/api/queue', queueRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
