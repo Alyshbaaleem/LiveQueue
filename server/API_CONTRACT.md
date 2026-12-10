@@ -13,9 +13,11 @@ MVP Scope: `auth`, `staff queue actions`, `public join`, `real-time` (single que
   1. `POST /api/auth/login`: Looks up `User` by globally unique `email`, then loads `Business` by `user.businessId`.
   2. Auth middleware (`protect`): Loads `User` by `decoded.userId` and `Business` by `decoded.businessId`, verifies `user.businessId.equals(decoded.businessId)` and both `user.isActive && business.isActive`, and rejects (`401`/`403`) if missing or inactive.
   3. Public endpoints & public/ticket sockets: Looks up `Business` by `{ slug, isActive: true }`; all subsequent `Ticket`/`Counter` queries use that server-resolved `business._id`.
-- **QR `joinCode` & abuse controls:**
+- **Public join protection (`joinCode`):**
   - QR URLs carry the code in the URL fragment (`/join/:slug#c=CODE`) so it is not leaked in `Referer` headers or server access logs; the client submits `joinCode` in the `POST` body.
-  - `POST /api/public/businesses/:slug/tickets` enforces: `Business.publicJoinEnabled === true` (`403 PUBLIC_JOIN_DISABLED` when false), valid `joinCode` (timing-safe match, `403`), rate limits per IP AND per `:slug`, and max `200` `"waiting"` tickets (`409 CONFLICT` when full).
+  - `POST /api/public/businesses/:slug/tickets` enforces: `Business.publicJoinEnabled === true` (`403 FORBIDDEN` when false), valid `joinCode` (timing-safe match, `403`), rate limits per IP (`max(100, RATE_LIMIT_PUBLIC_JOIN_MAX * 10)` per `RATE_LIMIT_WINDOW_MS`), per `:slug` (`max(30, RATE_LIMIT_PUBLIC_JOIN_MAX * 3)` per `RATE_LIMIT_WINDOW_MS`), and per phone (`5` per 15m), plus max `200` `"waiting"` tickets (`409 CONFLICT` when full).
+  - Public lookup (`GET /queue`, `GET /ticket`) is rate-limited (`max(60, RATE_LIMIT_PUBLIC_JOIN_MAX * 6)` per `RATE_LIMIT_WINDOW_MS` per IP+slug).
+  - Auth routes are rate-limited by IP (`RATE_LIMIT_AUTH_MAX` per `RATE_LIMIT_WINDOW_MS`), and `POST /api/auth/login` is additionally limited per normalized email (`10` per 15m).
   - **Duplicate prevention (not abuse control):** At most one active (`"waiting"` or `"serving"`) ticket per `customerPhone` per business per `dateKey` (`409 CONFLICT`) when `customerPhone` is provided; because `customerPhone` is optional, this prevents accidental duplicate joins within a day rather than anonymous spam.
   - `joinCode` is returned ONLY to authenticated `owner` users (never to `staff` or public clients).
 - **Per-ticket access (`publicToken`):** Generated via `crypto.randomBytes(32).toString('base64url')`, stored as SHA-256 `publicTokenHash`, and sent by clients in the `X-Ticket-Token` request header (or `ticket:join` socket payload)—never in the URL path.
@@ -162,11 +164,11 @@ Conditional atomic `findOneAndUpdate` matching `{ _id: ticketId, businessId, sta
 
 ## 4. Socket.io Real-Time Contract
 
-- **Security:** Configured with explicit `CORS_ORIGIN` allowlist and per-IP connection rate limit. If `socket.handshake.auth.token` is provided and invalid/expired or user/business inactive, reject handshake with `Error('UNAUTHORIZED')` (never downgrade to public).
-- **Global rule:** `customerPhone` is NEVER emitted on any socket room.
+- **Security:** Configured with explicit `CORS_ORIGIN` allowlist (`credentials: true`), `maxHttpBufferSize: 10240` (10 KB), per-IP connection rate limit (`RATE_LIMIT_SOCKET_MAX` per `RATE_LIMIT_WINDOW_MS`), and per-socket join rate limit (`10` joins per 60s, max `3` rooms per public socket). If `socket.handshake.auth.token` is provided and invalid/expired or user/business inactive, reject handshake with `Error('UNAUTHORIZED')` (never downgrade to public). Authenticated staff sockets auto-disconnect when their JWT expires.
+- **Global rule:** `customerPhone` and `publicTokenHash` are NEVER emitted on any socket room. All inbound socket payloads are validated with `z.strictObject` (strings only).
 
 ### Rooms & Client -> Server Events
-- **`staff:<businessId>` & `user:<userId>`:** Auto-joined on verified JWT connection (`businessId` and `userId` from JWT). On staff deactivation (`PATCH /api/staff/:id` with `isActive: false`), all sockets in `user:<userId>` are disconnected immediately.
+- **`staff:<businessId>` & `user:<userId>`:** Auto-joined on verified JWT connection (`businessId` and `userId` from verified user record). On staff deactivation (`PATCH /api/staff/:id` with `isActive: false`), all sockets in `user:<userId>` are disconnected immediately.
 - **`public:<businessId>`:** Client emits `queue:join_public` `{ slug }` -> ack `{ ok: true }` or `{ error }`.
 - **`ticket:<ticketId>`:** Client emits `ticket:join` `{ slug, publicToken }` -> server hashes `publicToken`, verifies `{ businessId, publicTokenHash }`, joins `ticket:<ticketId>`, acks `{ ok: true, ticket: { dateKey, tokenNumber, status, positionAhead, estimatedWaitMinutes, calledAt } }` or `{ error }`.
 
@@ -174,9 +176,9 @@ Conditional atomic `findOneAndUpdate` matching `{ _id: ticketId, businessId, sta
 - **`staff:<businessId>`:**
   - `ticket:created`: `{ ticket: { id, dateKey, tokenNumber, customerName, source, status, createdAt } }`
   - `ticket:updated`: `{ ticket: { id, dateKey, tokenNumber, customerName, source, status, servedBy, calledAt, completedAt, cancelledAt, updatedAt }, serverTime }`
-- **`public:<businessId>` (numbers & statuses only):**
+- **`public:<businessId>` (exact key set on `ticket` — no `serverTime`, no names, no phones):**
   - `ticket:created`: `{ ticket: { dateKey, tokenNumber, status } }`
-  - `ticket:updated`: `{ ticket: { dateKey, tokenNumber, status }, serverTime }`
+  - `ticket:updated`: `{ ticket: { dateKey, tokenNumber, status } }`
 - **`ticket:<ticketId>`:**
   - `ticket:updated`: `{ ticket: { dateKey, tokenNumber, status, positionAhead, estimatedWaitMinutes, calledAt, completedAt, cancelledAt }, serverTime }`
   - `ticket:near`: `{ ticket: { dateKey, tokenNumber, status, positionAhead, estimatedWaitMinutes } }` (emitted once when `positionAhead <= 2`)
