@@ -133,9 +133,15 @@ export async function listTickets({ business, status, dateKey, page = 1, limit =
 }
 
 /**
- * Creates a staff walk-in ticket with waiting cap and one-active-ticket-per-phone enforcement.
+ * Shared ticket creation through Counter ($inc) and Ticket, used by both staff and public flows.
  */
-export async function createStaffTicket({ business, customerName, customerPhone }) {
+export async function createTicketInQueue({
+  business,
+  customerName,
+  customerPhone,
+  source,
+  publicTokenHash
+}) {
   const dateKey = await ensureDailyRollover(business);
 
   const waitingCount = await Ticket.countDocuments({
@@ -161,17 +167,22 @@ export async function createStaffTicket({ business, customerName, customerPhone 
 
   const tokenNumber = await getNextTokenNumber({ businessId: business._id, dateKey });
 
+  const ticketDoc = {
+    businessId: business._id,
+    dateKey,
+    tokenNumber,
+    customerName,
+    customerPhone: customerPhone || null,
+    source,
+    status: 'waiting'
+  };
+  if (publicTokenHash) {
+    ticketDoc.publicTokenHash = publicTokenHash;
+  }
+
   let ticket;
   try {
-    ticket = await Ticket.create({
-      businessId: business._id,
-      dateKey,
-      tokenNumber,
-      customerName,
-      customerPhone: customerPhone || null,
-      source: 'staff',
-      status: 'waiting'
-    });
+    ticket = await Ticket.create(ticketDoc);
   } catch (err) {
     if (err?.code === 11000 && err?.keyPattern?.customerPhone) {
       throw new AppError(409, 'CONFLICT', 'Phone number already has an active ticket');
@@ -184,6 +195,20 @@ export async function createStaffTicket({ business, customerName, customerPhone 
     businessId: business._id,
     dateKey,
     avgServiceMinutes: business.avgServiceMinutes
+  });
+
+  return ticket;
+}
+
+/**
+ * Creates a staff walk-in ticket with waiting cap and one-active-ticket-per-phone enforcement.
+ */
+export async function createStaffTicket({ business, customerName, customerPhone }) {
+  const ticket = await createTicketInQueue({
+    business,
+    customerName,
+    customerPhone,
+    source: 'staff'
   });
 
   return { ticket: formatStaffTicketDto(ticket) };

@@ -12,3 +12,15 @@ export function generateJoinCode(length = 6) {
   }
   return code;
 }
+
+/**
+ * Compares two join codes in constant time via SHA-256 digests so lengths are fixed.
+ */
+export function compareJoinCode(provided, expected) {
+  if (typeof provided !== 'string' || typeof expected !== 'string') {
+    return false;
+  }
+  const a = crypto.createHash('sha256').update(provided.trim().toUpperCase()).digest();
+  const b = crypto.createHash('sha256').update(expected.trim().toUpperCase()).digest();
+  return crypto.timingSafeEqual(a, b);
+}

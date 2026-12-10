@@ -32,23 +32,25 @@ export const loginEmailLimiter = rateLimit({
   handler: rateLimitHandler
 });
 
+// Generous per-IP limit (mobile carriers share NAT IPs)
 export const publicJoinIpLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
-  limit: env.RATE_LIMIT_PUBLIC_JOIN_MAX * 3,
+  limit: Math.max(100, env.RATE_LIMIT_PUBLIC_JOIN_MAX * 10),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   keyGenerator: (req) => ipKeyGenerator(req.ip),
   handler: rateLimitHandler
 });
 
+// Stricter per-slug limit to protect an individual business queue
 export const publicJoinSlugLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
-  limit: env.RATE_LIMIT_PUBLIC_JOIN_MAX,
+  limit: Math.max(30, env.RATE_LIMIT_PUBLIC_JOIN_MAX * 3),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   keyGenerator: (req) => {
     const slug = typeof req.params?.slug === 'string' ? req.params.slug.toLowerCase() : 'unknown';
-    return `${ipKeyGenerator(req.ip)}:${slug}`;
+    return `slug:${slug}`;
   },
   handler: rateLimitHandler
 });
@@ -63,6 +65,19 @@ export const publicJoinPhoneLimiter = rateLimit({
     const slug = typeof req.params?.slug === 'string' ? req.params.slug.toLowerCase() : 'unknown';
     const phone = String(req.body.customerPhone).trim();
     return `${slug}:${phone}`;
+  },
+  handler: rateLimitHandler
+});
+
+// Separate limiter for public queue snapshot and X-Ticket-Token lookup
+export const publicLookupLimiter = rateLimit({
+  windowMs: env.RATE_LIMIT_WINDOW_MS,
+  limit: Math.max(60, env.RATE_LIMIT_PUBLIC_JOIN_MAX * 6),
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const slug = typeof req.params?.slug === 'string' ? req.params.slug.toLowerCase() : 'unknown';
+    return `${ipKeyGenerator(req.ip)}:${slug}`;
   },
   handler: rateLimitHandler
 });
