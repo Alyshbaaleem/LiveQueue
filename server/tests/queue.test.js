@@ -92,6 +92,12 @@ describe('Phase 2 Queue Core Integration Tests (Atlas Test DB)', () => {
       throw new Error(`Refusing to run against non-test database: "${mongoose.connection.name}"`);
     }
     await Promise.all([Business.init(), User.init(), Ticket.init(), Counter.init()]);
+    await Promise.all([
+      Business.syncIndexes(),
+      User.syncIndexes(),
+      Ticket.syncIndexes(),
+      Counter.syncIndexes()
+    ]);
     app = createApp();
   });
 
@@ -443,5 +449,35 @@ describe('Phase 2 Queue Core Integration Tests (Atlas Test DB)', () => {
     const pos = await getPositionAhead({ businessId: business.id, dateKey: todayKey, ticket: thirdTicket });
     assert.equal(pos, 2);
     assert.equal(getEstimatedWaitMinutes({ positionAhead: pos, avgServiceMinutes: 10 }), 20);
+  });
+
+  it('a waiting ticket from yesterday with phone X does not block creating a ticket for phone X today', async () => {
+    const { staffToken, business } = await setupBusinessWithStaff('ydayphone');
+    const todayKey = getDateKey(business.timezone);
+    const yesterdayKey = '2026-12-01';
+    const phoneX = '+923009876543';
+
+    await Business.updateOne({ _id: business.id }, { $set: { lastRolloverDateKey: todayKey } });
+
+    await Ticket.create({
+      businessId: business.id,
+      dateKey: yesterdayKey,
+      tokenNumber: 1,
+      customerName: 'Yesterday Waiting',
+      customerPhone: phoneX,
+      source: 'staff',
+      status: 'waiting'
+    });
+
+    const todayRes = await request(app)
+      .post('/api/queue/tickets')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({
+        customerName: 'Today Same Phone',
+        customerPhone: phoneX
+      });
+    assert.equal(todayRes.status, 201);
+    assert.equal(todayRes.body.ticket.dateKey, todayKey);
+    assert.equal(todayRes.body.ticket.customerPhone, phoneX);
   });
 });

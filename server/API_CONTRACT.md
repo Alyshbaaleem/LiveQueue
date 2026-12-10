@@ -16,7 +16,7 @@ MVP Scope: `auth`, `staff queue actions`, `public join`, `real-time` (single que
 - **QR `joinCode` & abuse controls:**
   - QR URLs carry the code in the URL fragment (`/join/:slug#c=CODE`) so it is not leaked in `Referer` headers or server access logs; the client submits `joinCode` in the `POST` body.
   - `POST /api/public/businesses/:slug/tickets` enforces: `Business.publicJoinEnabled === true` (`403 PUBLIC_JOIN_DISABLED` when false), valid `joinCode` (timing-safe match, `403`), rate limits per IP AND per `:slug`, and max `200` `"waiting"` tickets (`409 CONFLICT` when full).
-  - **Duplicate prevention (not abuse control):** At most one active (`"waiting"` or `"serving"`) ticket per `customerPhone` per business (`409 CONFLICT`) when `customerPhone` is provided; because `customerPhone` is optional, this prevents accidental duplicate joins rather than anonymous spam.
+  - **Duplicate prevention (not abuse control):** At most one active (`"waiting"` or `"serving"`) ticket per `customerPhone` per business per `dateKey` (`409 CONFLICT`) when `customerPhone` is provided; because `customerPhone` is optional, this prevents accidental duplicate joins within a day rather than anonymous spam.
   - `joinCode` is returned ONLY to authenticated `owner` users (never to `staff` or public clients).
 - **Per-ticket access (`publicToken`):** Generated via `crypto.randomBytes(32).toString('base64url')`, stored as SHA-256 `publicTokenHash`, and sent by clients in the `X-Ticket-Token` request header (or `ticket:join` socket payload)—never in the URL path.
 - **No phone exposure publicly or via sockets:** `customerPhone` is optional, validated, returned ONLY on authenticated staff REST endpoints, and NEVER returned on public endpoints or emitted on any Socket.io room (`staff`, `public`, or `ticket`).
@@ -116,7 +116,7 @@ Enables or disables public walk-in joins for `req.user.businessId`.
 - **Errors:** `400`, `401`, `403`, `500`
 
 #### `POST /api/queue/tickets`
-Staff adds walk-in (`source: "staff"`). Enforces lazy day-reset, max `200` waiting (`409`), and one active ticket per phone (`409` if `customerPhone` provided and active).
+Staff adds walk-in (`source: "staff"`). Enforces lazy day-reset, max `200` waiting (`409`), and one active ticket per phone per `dateKey` (`409` if `customerPhone` provided and active on `dateKey`).
 - **Body:** `{ customerName, customerPhone? }`
 - **Response (`201`):** `{ ticket }`
 - **Sockets:** `ticket:created` -> `staff:<businessId>` (no phone) & `public:<businessId>`; wait-estimate fan-out -> `ticket:<id>`
@@ -148,7 +148,7 @@ Conditional atomic `findOneAndUpdate` matching `{ _id: ticketId, businessId, sta
 #### `POST /api/public/businesses/:slug/tickets`
 - **Auth:** None (`joinCode` required; rate-limited per IP and per `:slug`)
 - **Body:** `{ joinCode, customerName, customerPhone? }`
-- **Checks:** Valid `joinCode` (`403`), `< 200` waiting today (`409`), no active ticket for same `customerPhone` (`409`). Generates `publicToken` (`crypto.randomBytes(32).toString('base64url')`).
+- **Checks:** Valid `joinCode` (`403`), `< 200` waiting today (`409`), no active ticket for same `customerPhone` on `dateKey` (`409`). Generates `publicToken` (`crypto.randomBytes(32).toString('base64url')`).
 - **Response (`201`):** `{ ticket: { tokenNumber, dateKey, status: "waiting", positionAhead, estimatedWaitMinutes, publicToken } }`
 - **Sockets:** `ticket:created` -> `staff:<businessId>` (no phone) & `public:<businessId>`
 - **Errors:** `400`, `403`, `404`, `409`, `429`, `500`
@@ -228,7 +228,7 @@ Conditional atomic `findOneAndUpdate` matching `{ _id: ticketId, businessId, sta
   - `{ businessId: 1, dateKey: 1, tokenNumber: 1 }` (`unique: true`)
   - `{ businessId: 1, dateKey: 1, status: 1, tokenNumber: 1 }`
   - `{ publicTokenHash: 1 }` (`unique: true`, `partialFilterExpression: { publicTokenHash: { $type: 'string' } }`)
-  - `{ businessId: 1, customerPhone: 1 }` (`unique: true`, `partialFilterExpression: { customerPhone: { $type: 'string' }, status: { $in: ['waiting', 'serving'] } }`)
+  - `{ businessId: 1, dateKey: 1, customerPhone: 1 }` (`unique: true`, `partialFilterExpression: { customerPhone: { $type: 'string' }, status: { $in: ['waiting', 'serving'] } }`, scoped per `dateKey`)
 
 ### `Counter`
 - `_id`: `ObjectId`
@@ -238,5 +238,4 @@ Conditional atomic `findOneAndUpdate` matching `{ _id: ticketId, businessId, sta
 - `createdAt`, `updatedAt`: `Date` (`timestamps: true`)
 - **Indexes:**
   - `{ businessId: 1, dateKey: 1 }` (`unique: true`)
-```
 ```

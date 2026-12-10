@@ -193,6 +193,12 @@ describe('Phase 1 Auth & Multi-Tenancy Integration Tests (Atlas Test DB)', () =>
       throw new Error(`Refusing to run against non-test database: "${mongoose.connection.name}"`);
     }
     await Promise.all([Business.init(), User.init(), Ticket.init(), Counter.init()]);
+    await Promise.all([
+      Business.syncIndexes(),
+      User.syncIndexes(),
+      Ticket.syncIndexes(),
+      Counter.syncIndexes()
+    ]);
     app = createApp();
   });
 
@@ -485,5 +491,47 @@ describe('Phase 1 Auth & Multi-Tenancy Integration Tests (Atlas Test DB)', () =>
       password: 'StrongPassword123!'
     });
     assert.equal(badTzRes.status, 400);
+  });
+
+  it('includes joinCode on owner register/login/me and omits it on staff login and GET /api/auth/me', async () => {
+    const owner = await registerOwner({ email: 'owner-joincode@example.com' });
+    assert.equal(typeof owner.business.joinCode, 'string');
+    assert.equal(owner.business.joinCode.length, 6);
+
+    const ownerLogin = await request(app).post('/api/auth/login').send({
+      email: 'owner-joincode@example.com',
+      password: 'StrongPassword123!'
+    });
+    assert.equal(ownerLogin.status, 200);
+    assert.equal(ownerLogin.body.business.joinCode, owner.business.joinCode);
+
+    const ownerMe = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${ownerLogin.body.token}`);
+    assert.equal(ownerMe.status, 200);
+    assert.equal(ownerMe.body.business.joinCode, owner.business.joinCode);
+
+    const staffCreate = await request(app)
+      .post('/api/staff')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        name: 'Staff NoCode',
+        email: 'staff-nocode@example.com',
+        password: 'StaffPassword123!'
+      });
+    assert.equal(staffCreate.status, 201);
+
+    const staffLogin = await request(app).post('/api/auth/login').send({
+      email: 'staff-nocode@example.com',
+      password: 'StaffPassword123!'
+    });
+    assert.equal(staffLogin.status, 200);
+    assert.equal('joinCode' in staffLogin.body.business, false);
+
+    const staffMe = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${staffLogin.body.token}`);
+    assert.equal(staffMe.status, 200);
+    assert.equal('joinCode' in staffMe.body.business, false);
   });
 });
