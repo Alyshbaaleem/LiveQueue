@@ -12,7 +12,7 @@ import { staffRouter } from './routes/staff.routes.js';
 export function createApp() {
   const app = express();
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
   app.use(helmet());
   app.use(
     cors({

@@ -4,6 +4,7 @@ import { Ticket } from '../models/Ticket.js';
 import { emitQueueChanged, emitTicketCreated, emitTicketUpdated } from '../sockets/emitter.js';
 import { AppError } from '../utils/AppError.js';
 import { getDateKey } from '../utils/dateKey.js';
+import { normalizePhone } from '../utils/phone.js';
 import { getNextTokenNumber } from './counter.service.js';
 
 const MAX_WAITING_TICKETS = 200;
@@ -72,7 +73,18 @@ export async function ensureDailyRollover(business, now = new Date()) {
     return currentDateKey;
   }
 
-  const claimed = await Business.findOneAndUpdate(
+  await Ticket.updateMany(
+    {
+      businessId: business._id,
+      dateKey: { $lt: currentDateKey },
+      status: { $in: ['waiting', 'serving'] }
+    },
+    {
+      $set: { status: 'cancelled', cancelledAt: now }
+    }
+  );
+
+  await Business.findOneAndUpdate(
     {
       _id: business._id,
       $or: [
@@ -83,19 +95,6 @@ export async function ensureDailyRollover(business, now = new Date()) {
     { $set: { lastRolloverDateKey: currentDateKey } },
     { returnDocument: 'after' }
   );
-
-  if (claimed) {
-    await Ticket.updateMany(
-      {
-        businessId: business._id,
-        dateKey: { $lt: currentDateKey },
-        status: { $in: ['waiting', 'serving'] }
-      },
-      {
-        $set: { status: 'cancelled', cancelledAt: now }
-      }
-    );
-  }
 
   business.lastRolloverDateKey = currentDateKey;
 
@@ -153,11 +152,17 @@ export async function createTicketInQueue({
     throw new AppError(409, 'CONFLICT', 'Queue is full (max 200 waiting tickets)');
   }
 
-  if (customerPhone) {
+  let canonicalPhone = null;
+  if (customerPhone !== undefined && customerPhone !== null) {
+    canonicalPhone = normalizePhone(customerPhone);
+    if (!canonicalPhone) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Invalid phone number');
+    }
+
     const existingActive = await Ticket.findOne({
       businessId: business._id,
       dateKey,
-      customerPhone,
+      customerPhone: canonicalPhone,
       status: { $in: ['waiting', 'serving'] }
     }).lean();
     if (existingActive) {
@@ -172,7 +177,7 @@ export async function createTicketInQueue({
     dateKey,
     tokenNumber,
     customerName,
-    customerPhone: customerPhone || null,
+    customerPhone: canonicalPhone,
     source,
     status: 'waiting'
   };

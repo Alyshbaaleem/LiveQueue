@@ -65,28 +65,52 @@ function formatZodAckError(zodError) {
   };
 }
 
-function getClientIp(socket) {
-  const forwarded = socket.handshake.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0].trim();
+export function getSocketClientIp(socket, trustProxyHops = env.TRUST_PROXY_HOPS) {
+  const fallback = socket.handshake.address || 'unknown';
+  if (!trustProxyHops || trustProxyHops <= 0) {
+    return fallback;
   }
-  return socket.handshake.address || 'unknown';
+
+  const forwarded = socket.handshake.headers['x-forwarded-for'];
+  if (typeof forwarded !== 'string' || !forwarded.trim()) {
+    return fallback;
+  }
+
+  const parts = forwarded
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (parts.length < trustProxyHops) {
+    return fallback;
+  }
+
+  return parts[parts.length - trustProxyHops];
 }
 
-function createConnectionRateLimiter(maxConnections, windowMs) {
+export function createConnectionRateLimiter(
+  maxConnections,
+  windowMs,
+  { trustProxyHops = env.TRUST_PROXY_HOPS, pruneIntervalMs = windowMs } = {}
+) {
   const hitsByIp = new Map();
 
-  return (socket, next) => {
-    const now = Date.now();
-    if (hitsByIp.size > 500) {
-      for (const [key, record] of hitsByIp.entries()) {
-        if (record.resetAt <= now) {
-          hitsByIp.delete(key);
-        }
+  function pruneExpired(now = Date.now()) {
+    for (const [key, record] of hitsByIp.entries()) {
+      if (record.resetAt <= now) {
+        hitsByIp.delete(key);
       }
     }
+  }
 
-    const ip = getClientIp(socket);
+  const timer = setInterval(() => pruneExpired(Date.now()), pruneIntervalMs);
+  timer.unref?.();
+
+  const middleware = (socket, next) => {
+    const now = Date.now();
+    pruneExpired(now);
+
+    const ip = getSocketClientIp(socket, trustProxyHops);
     const existing = hitsByIp.get(ip);
 
     if (!existing || existing.resetAt <= now) {
@@ -101,6 +125,11 @@ function createConnectionRateLimiter(maxConnections, windowMs) {
 
     return next();
   };
+
+  middleware.hitsByIp = hitsByIp;
+  middleware.stop = () => clearInterval(timer);
+
+  return middleware;
 }
 
 async function authenticateSocketHandshake(socket, next) {
@@ -182,11 +211,39 @@ function consumeJoinAttempt(joinTimestamps) {
 export function initSocketServer(httpServer, app, options = {}) {
   const maxConnections = options.connectionRateLimitMax ?? env.RATE_LIMIT_SOCKET_MAX;
   const windowMs = options.connectionRateLimitWindowMs ?? env.RATE_LIMIT_WINDOW_MS;
+  const trustProxyHops = options.trustProxyHops ?? env.TRUST_PROXY_HOPS;
+
+  const allowedOriginSet = new Set(
+    env.allowedOrigins
+      .map((origin) => {
+        try {
+          return new URL(origin).origin;
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean)
+  );
 
   const io = new Server(httpServer, {
     cors: {
       origin: env.allowedOrigins,
       credentials: true
+    },
+    allowRequest: (req, callback) => {
+      const originHeader = req.headers.origin;
+      if (originHeader === undefined) {
+        return callback(null, true);
+      }
+      try {
+        const normalized = new URL(originHeader).origin;
+        if (allowedOriginSet.has(normalized)) {
+          return callback(null, true);
+        }
+        return callback('Origin not allowed', false);
+      } catch {
+        return callback('Origin not allowed', false);
+      }
     },
     maxHttpBufferSize: 10 * 1024
   });
@@ -196,8 +253,10 @@ export function initSocketServer(httpServer, app, options = {}) {
   }
   setSocketServer(io);
 
-  io.use(createConnectionRateLimiter(maxConnections, windowMs));
+  const connLimiter = createConnectionRateLimiter(maxConnections, windowMs, { trustProxyHops });
+  io.use(connLimiter);
   io.use(authenticateSocketHandshake);
+  httpServer.on('close', () => connLimiter.stop());
 
   io.on('connection', (socket) => {
     if (socket.data.user) {
