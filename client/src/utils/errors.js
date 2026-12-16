@@ -63,6 +63,33 @@ export function mapApiError(error, context = 'generic') {
     }
   }
 
+  if (context === 'publicQueue') {
+    if (status === 404 || code === 'NOT_FOUND') {
+      return 'This queue was not found';
+    }
+  }
+
+  if (context === 'publicJoin') {
+    if (status === 403 || code === 'FORBIDDEN') {
+      return 'Invalid join code or public joining is currently disabled.';
+    }
+    if (status === 404 || code === 'NOT_FOUND') {
+      return 'This queue was not found';
+    }
+    if (status === 409 || code === 'CONFLICT') {
+      return 'The queue is full or this phone number already has an active ticket today.';
+    }
+    if (status === 400 || code === 'VALIDATION_ERROR') {
+      return 'Please check your name and phone number.';
+    }
+  }
+
+  if (context === 'publicTicket') {
+    if (status === 401 || status === 404 || code === 'UNAUTHORIZED' || code === 'NOT_FOUND') {
+      return 'Your ticket was not found or has expired.';
+    }
+  }
+
   if (status === 401 || code === 'UNAUTHORIZED') {
     return 'Your session has expired. Please log in again.';
   }

@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { FormField } from '../components/FormField';
+import { ShareQueueCard } from '../components/ShareQueueCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { useStaffQueue } from '../hooks/useStaffQueue';
 import { normalizePhone } from '../utils/phone';
@@ -450,6 +451,13 @@ export function DashboardPage() {
                 ) : null}
               </div>
             </Card>
+
+            {user?.role === 'owner' && business?.slug && business?.joinCode ? (
+              <ShareQueueCard
+                slug={business.slug}
+                joinCode={business.joinCode}
+              />
+            ) : null}
           </div>
         </div>
       </main>
