@@ -27,6 +27,14 @@ export function normalizePhone(rawValue) {
     };
   }
 
+  if (/^0\d+$/.test(cleaned)) {
+    return {
+      valid: false,
+      normalized: null,
+      error: `Pakistani mobile numbers have 11 digits (03XX XXXXXXX). You entered ${cleaned.length}.`,
+    };
+  }
+
   if (/^\+?92\d{10}$/.test(cleaned)) {
     const digits = cleaned.startsWith('+') ? cleaned.slice(1) : cleaned;
     return {

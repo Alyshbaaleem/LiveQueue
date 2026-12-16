@@ -12,7 +12,8 @@ export function DashboardPage() {
   const { token, user, business, logout } = useAuth();
   const {
     tickets,
-    isLoading,
+    initialLoading,
+    refreshing,
     loadError,
     actionFeedback,
     socketStatus,
@@ -135,8 +136,13 @@ export function DashboardPage() {
               <p role="alert" className="text-[15px] font-semibold text-error">
                 {loadError}
               </p>
-              <Button variant="secondary" size="sm" onClick={() => fetchQueue()}>
-                Retry
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={refreshing}
+                onClick={() => fetchQueue({ background: false })}
+              >
+                {refreshing ? 'Retrying...' : 'Retry'}
               </Button>
             </div>
           </Card>
@@ -146,7 +152,7 @@ export function DashboardPage() {
           {/* Column 1: Now serving + Call next */}
           <div className="flex flex-col gap-4">
             <Card title="Now serving" titleId="now-serving-heading">
-              {isLoading ? (
+              {initialLoading ? (
                 <p className="text-[15px] text-text-secondary py-6">
                   Loading queue...
                 </p>
@@ -261,7 +267,7 @@ export function DashboardPage() {
               variant="primary"
               size="lg"
               fullWidth
-              disabled={isLoading || isCallingNext}
+              disabled={initialLoading || isCallingNext}
               onClick={callNext}
             >
               {isCallingNext ? 'Calling next...' : 'Call next'}
@@ -273,7 +279,7 @@ export function DashboardPage() {
             title={`Waiting · ${waiting.length}`}
             titleId="waiting-heading"
           >
-            {isLoading ? (
+            {initialLoading ? (
               <p className="text-[15px] text-text-secondary py-4">
                 Loading waiting list...
               </p>

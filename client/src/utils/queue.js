@@ -1,3 +1,11 @@
+const STATUS_RANK = {
+  waiting: 0,
+  serving: 1,
+  completed: 2,
+  cancelled: 2,
+  no_show: 2,
+};
+
 /**
  * Applies a `ticket:created` socket event to the current ticket list.
  * Avoids overwriting an existing ticket that may already have newer state.
@@ -18,7 +26,8 @@ export function applyTicketCreated(tickets, incomingTicket, lastServerTimeById) 
 /**
  * Applies a `ticket:updated` socket event to the current ticket list.
  * Ignores events whose serverTime is strictly older than the last applied update
- * for that ticket. Preserves REST-only fields (such as customerPhone) on merge.
+ * for that ticket, and avoids regressing a ticket to an earlier lifecycle status.
+ * Preserves REST-only fields (such as customerPhone) on merge.
  */
 export function applyTicketUpdated(
   tickets,
@@ -44,12 +53,44 @@ export function applyTicketUpdated(
     return [...tickets, incomingTicket];
   }
 
+  const current = tickets[existingIndex];
+  const currentRank = STATUS_RANK[current.status] ?? -1;
+  const incomingRank = STATUS_RANK[incomingTicket.status] ?? -1;
+  if (incomingRank < currentRank) {
+    return tickets;
+  }
+
   const next = [...tickets];
   next[existingIndex] = {
-    ...tickets[existingIndex],
+    ...current,
     ...incomingTicket,
   };
   return next;
+}
+
+/**
+ * Replays socket events that arrived while a REST snapshot fetch was in flight
+ * so live updates are never lost when the fetch resolves.
+ */
+export function replayBufferedSocketEvents(
+  snapshotTickets,
+  bufferedEvents,
+  lastServerTimeById,
+) {
+  let merged = snapshotTickets;
+  for (const evt of bufferedEvents) {
+    if (evt.type === 'created') {
+      merged = applyTicketCreated(merged, evt.ticket, lastServerTimeById);
+    } else if (evt.type === 'updated') {
+      merged = applyTicketUpdated(
+        merged,
+        evt.ticket,
+        evt.serverTime,
+        lastServerTimeById,
+      );
+    }
+  }
+  return merged;
 }
 
 /**
