@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -103,6 +104,14 @@ export function DashboardPage() {
             >
               {socketStatus === 'live' ? '● Live' : 'Reconnecting...'}
             </span>
+            {user?.role === 'owner' ? (
+              <Link
+                to="/settings"
+                className="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Settings
+              </Link>
+            ) : null}
             <Button variant="secondary" size="sm" onClick={logout}>
               Log out
             </Button>

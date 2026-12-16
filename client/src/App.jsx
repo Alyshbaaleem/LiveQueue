@@ -5,7 +5,9 @@ import { DashboardPage } from './pages/DashboardPage';
 import { JoinPage } from './pages/JoinPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PrintQrPage } from './pages/PrintQrPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { TicketPage } from './pages/TicketPage';
 
 export function App() {
@@ -21,8 +23,24 @@ export function App() {
           <Route
             path="/dashboard"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={['staff', 'owner']}>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute allowedRoles={['owner']}>
+                <SettingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/print-qr"
+            element={
+              <ProtectedRoute allowedRoles={['owner']}>
+                <PrintQrPage />
               </ProtectedRoute>
             }
           />

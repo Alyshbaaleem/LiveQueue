@@ -1,11 +1,22 @@
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
+import { resolveRouteAccess } from '../utils/routeAccess';
 
-export function ProtectedRoute({ children }) {
+export function ProtectedRoute({
+  children,
+  allowedRoles = ['staff', 'owner'],
+}) {
   const { isAuthenticated, isInitializing, user } = useAuth();
   const location = useLocation();
 
-  if (isInitializing) {
+  const decision = resolveRouteAccess({
+    isInitializing,
+    isAuthenticated,
+    user,
+    allowedRoles,
+  });
+
+  if (decision.status === 'loading') {
     return (
       <main className="min-h-dvh flex items-center justify-center p-6 bg-bg">
         <div
@@ -18,9 +29,14 @@ export function ProtectedRoute({ children }) {
     );
   }
 
-  const isAllowedRole = user && (user.role === 'staff' || user.role === 'owner');
-  if (!isAuthenticated || !isAllowedRole) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+  if (decision.status === 'redirect') {
+    return (
+      <Navigate
+        to={decision.to}
+        replace
+        state={decision.to === '/login' ? { from: location } : undefined}
+      />
+    );
   }
 
   return children;

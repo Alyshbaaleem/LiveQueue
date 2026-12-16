@@ -62,3 +62,14 @@
   border: 0;
   white-space: nowrap;
 }
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  html,
+  body {
+    background-color: var(--color-surface);
+  }
+}

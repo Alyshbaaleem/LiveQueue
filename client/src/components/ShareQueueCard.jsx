@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { Link } from 'react-router';
 import { Button } from './Button';
 import { Card } from './Card';
 
@@ -66,10 +67,16 @@ export function ShareQueueCard({ slug, joinCode }) {
           {joinUrl}
         </p>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" size="sm" onClick={handleCopy}>
             Copy
           </Button>
+          <Link
+            to="/print-qr"
+            className="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Print QR
+          </Link>
           <span
             role="status"
             className={`text-[13px] font-semibold ${
