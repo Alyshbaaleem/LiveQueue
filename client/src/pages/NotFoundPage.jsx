@@ -1,8 +1,10 @@
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import { Card } from '../components/Card';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function NotFoundPage() {
+  useDocumentTitle('Page not found — QueueFlow');
   const { isAuthenticated } = useAuth();
   const targetPath = isAuthenticated ? '/dashboard' : '/login';
   const targetLabel = isAuthenticated ? 'Go to dashboard' : 'Go to sign in';
@@ -11,7 +13,10 @@ export function NotFoundPage() {
     <main className="min-h-dvh bg-bg flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-[420px]">
         <Card>
-          <h1 className="text-[20px] font-bold text-text">Page not found</h1>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+            404
+          </p>
+          <h1 className="text-[20px] font-bold text-text mt-1">Page not found</h1>
           <p className="text-[15px] text-text-secondary mt-2">
             The page you requested does not exist.
           </p>

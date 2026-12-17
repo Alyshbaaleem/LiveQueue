@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from './auth/AuthContext';
+import { OfflineBanner } from './components/OfflineBanner';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { DashboardPage } from './pages/DashboardPage';
 import { JoinPage } from './pages/JoinPage';
@@ -14,6 +15,7 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <OfflineBanner />
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/login" element={<LoginPage />} />

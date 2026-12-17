@@ -6,12 +6,16 @@ import { Card } from '../components/Card';
 import { FormField } from '../components/FormField';
 import { ShareQueueCard } from '../components/ShareQueueCard';
 import { StatusBadge } from '../components/StatusBadge';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useStaffQueue } from '../hooks/useStaffQueue';
 import { normalizePhone } from '../utils/phone';
 import { partitionQueueTickets } from '../utils/queue';
 
 export function DashboardPage() {
   const { token, user, business, logout } = useAuth();
+  useDocumentTitle(
+    business?.name ? `${business.name} — Dashboard — QueueFlow` : 'Dashboard — QueueFlow',
+  );
   const {
     tickets,
     initialLoading,
@@ -84,7 +88,7 @@ export function DashboardPage() {
   return (
     <div className="min-h-dvh bg-bg text-text">
       <header className="bg-surface border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-[18px] font-bold text-text truncate">
               {business?.name || 'QueueFlow'}
@@ -94,7 +98,7 @@ export function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <span
               role="status"
               aria-live="polite"
@@ -107,7 +111,7 @@ export function DashboardPage() {
             {user?.role === 'owner' ? (
               <Link
                 to="/settings"
-                className="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Settings
               </Link>
@@ -133,7 +137,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={dismissFeedback}
-              className="text-[13px] font-semibold underline underline-offset-2 shrink-0 cursor-pointer rounded-[4px] px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex items-center min-h-[44px] text-[13px] font-semibold underline underline-offset-2 shrink-0 cursor-pointer rounded-[4px] px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Dismiss
             </button>
@@ -419,7 +423,7 @@ export function DashboardPage() {
                   aria-expanded={showFinished}
                   aria-controls="finished-today-panel"
                   onClick={() => setShowFinished((prev) => !prev)}
-                  className="w-full flex items-center justify-between text-[14px] font-semibold text-text-secondary hover:text-text py-1 rounded-[4px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="w-full min-h-[44px] flex items-center justify-between text-[14px] font-semibold text-text-secondary hover:text-text py-2 rounded-[4px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <span>Finished today: {finished.length}</span>
                   <span>{showFinished ? 'Hide' : 'Show'}</span>
