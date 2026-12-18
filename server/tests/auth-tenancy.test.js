@@ -166,6 +166,10 @@ describe('Phase 1 Unit Checks', () => {
     const notFound = await request(app).get('/api/nonexistent');
     assert.equal(notFound.status, 404);
     assert.equal(notFound.body.error.code, 'NOT_FOUND');
+
+    const health = await request(app).get('/health');
+    assert.equal(health.status, 200);
+    assert.deepEqual(health.body, { ok: true });
   });
 });
 
