@@ -60,3 +60,21 @@ Configure a Vite project with Root Directory `client`:
 - **SPA routing:** `client/vercel.json` rewrites all non-asset routes to `/index.html` so `/join/:slug`, `/t/:slug`, `/dashboard`, `/settings`, and `/print-qr` work on browser refresh.
 - **Required environment variable:**
   - `VITE_API_URL=<https://your-render-service.onrender.com>` (must match the backend URL and be allowed in `CORS_ORIGIN`)
+
+### Container (Docker / Any Container Host)
+
+Build and run the backend container from `server/`:
+
+```bash
+cd server
+docker build -t queueflow-server .
+docker run -p 5000:5000 --env-file .env queueflow-server
+```
+
+- **Required environment variables** (same as Render):
+  - `NODE_ENV=production`
+  - `MONGODB_URI=<your-mongodb-atlas-connection-string>`
+  - `JWT_SECRET=<random-secret-at-least-32-characters>`
+  - `CORS_ORIGIN=<https://your-frontend-origin>` (comma-separated if multiple origins)
+  - `TRUST_PROXY_HOPS=1` (when behind one reverse proxy/load balancer; `0` if exposed directly)
+- **Health check:** `GET /health` returns `200` `{ "ok": true }` without database queries or secrets.
