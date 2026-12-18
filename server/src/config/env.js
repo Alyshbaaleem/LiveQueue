@@ -35,6 +35,15 @@ export function loadEnv(rawEnv = process.env) {
     throw new Error('Invalid environment configuration: MONGODB_URI is required');
   }
 
+  if (data.NODE_ENV === 'production') {
+    if (typeof rawEnv.CORS_ORIGIN !== 'string' || !rawEnv.CORS_ORIGIN.trim()) {
+      throw new Error('Invalid environment configuration: CORS_ORIGIN is required in production');
+    }
+    if (data.JWT_SECRET === 'replace-with-a-long-random-secret') {
+      throw new Error('Invalid environment configuration: JWT_SECRET must not use the example placeholder in production');
+    }
+  }
+
   const allowedOrigins = data.CORS_ORIGIN.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);

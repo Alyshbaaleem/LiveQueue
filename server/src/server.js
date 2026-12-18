@@ -13,7 +13,7 @@ async function start() {
   server.headersTimeout = 66000;
   const io = initSocketServer(server, app);
 
-  server.listen(env.PORT, () => {
+  server.listen(env.PORT, '0.0.0.0', () => {
     console.log(`QueueFlow server listening on port ${env.PORT}`);
   });
 
