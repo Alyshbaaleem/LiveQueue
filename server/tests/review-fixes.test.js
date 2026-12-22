@@ -289,6 +289,7 @@ describe('Review Fixes TDD Suite (Fixes 1-5)', () => {
       NODE_ENV: 'production',
       MONGODB_URI: 'mongodb://localhost/x',
       JWT_SECRET: 'a'.repeat(32),
+      CORS_ORIGIN: 'https://app.example.com',
       TRUST_PROXY_HOPS: '1'
     });
     assert.equal(proxyEnv.TRUST_PROXY_HOPS, 1);
@@ -298,7 +299,18 @@ describe('Review Fixes TDD Suite (Fixes 1-5)', () => {
         loadEnv({
           NODE_ENV: 'production',
           MONGODB_URI: 'mongodb://localhost/x',
+          JWT_SECRET: 'a'.repeat(32)
+        }),
+      /CORS_ORIGIN/
+    );
+
+    assert.throws(
+      () =>
+        loadEnv({
+          NODE_ENV: 'production',
+          MONGODB_URI: 'mongodb://localhost/x',
           JWT_SECRET: 'a'.repeat(32),
+          CORS_ORIGIN: 'https://app.example.com',
           TRUST_PROXY_HOPS: '-1'
         }),
       /Invalid environment configuration/
