@@ -13,15 +13,12 @@ import {
   publicLookupLimiter
 } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
+import { optionalPhoneSchema } from '../utils/phone.js';
 
 const joinPublicBodySchema = z.strictObject({
   joinCode: z.string().trim().min(1).max(32),
   customerName: z.string().trim().min(1).max(80),
-  customerPhone: z
-    .string()
-    .trim()
-    .regex(/^\+?[1-9]\d{6,14}$/, { error: 'Invalid phone number' })
-    .optional()
+  customerPhone: optionalPhoneSchema
 });
 
 export const publicRouter = Router();

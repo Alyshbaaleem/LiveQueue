@@ -72,12 +72,15 @@ export async function registerBusinessAndOwner(
 ) {
   const BusinessModel = deps.BusinessModel || Business;
   const UserModel = deps.UserModel || User;
+  const hashPassword = deps.hashPassword || bcrypt.hash;
 
   const normalizedEmail = email.trim().toLowerCase();
   const existingUser = await UserModel.findOne({ email: normalizedEmail }).lean();
   if (existingUser) {
     throw new AppError(409, 'CONFLICT', 'Email is already registered');
   }
+
+  const passwordHash = await hashPassword(password, BCRYPT_ROUNDS);
 
   const joinCode = generateJoinCode(6);
   const business = await createBusinessWithUniqueSlug(
@@ -91,7 +94,6 @@ export async function registerBusinessAndOwner(
     BusinessModel
   );
 
-  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   let user;
   try {
     user = await UserModel.create({

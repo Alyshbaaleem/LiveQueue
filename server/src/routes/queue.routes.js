@@ -8,6 +8,7 @@ import {
 } from '../controllers/queue.controller.js';
 import { protect } from '../middleware/protect.js';
 import { validate } from '../middleware/validate.js';
+import { optionalPhoneSchema } from '../utils/phone.js';
 
 const listTicketsQuerySchema = z.strictObject({
   status: z.enum(['waiting', 'serving', 'completed', 'cancelled', 'no_show']).optional(),
@@ -21,11 +22,7 @@ const listTicketsQuerySchema = z.strictObject({
 
 const createTicketBodySchema = z.strictObject({
   customerName: z.string().trim().min(1).max(80),
-  customerPhone: z
-    .string()
-    .trim()
-    .regex(/^\+?[1-9]\d{6,14}$/, { error: 'Invalid phone number' })
-    .optional()
+  customerPhone: optionalPhoneSchema
 });
 
 const transitionStatusBodySchema = z.strictObject({

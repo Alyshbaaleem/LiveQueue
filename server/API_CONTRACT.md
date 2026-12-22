@@ -21,11 +21,11 @@ MVP Scope: `auth`, `staff queue actions`, `public join`, `real-time` (single que
   - **Duplicate prevention (not abuse control):** At most one active (`"waiting"` or `"serving"`) ticket per `customerPhone` per business per `dateKey` (`409 CONFLICT`) when `customerPhone` is provided; because `customerPhone` is optional, this prevents accidental duplicate joins within a day rather than anonymous spam.
   - `joinCode` is returned ONLY to authenticated `owner` users (never to `staff` or public clients).
 - **Per-ticket access (`publicToken`):** Generated via `crypto.randomBytes(32).toString('base64url')`, stored as SHA-256 `publicTokenHash`, and sent by clients in the `X-Ticket-Token` request header (or `ticket:join` socket payload)—never in the URL path.
-- **No phone exposure publicly or via sockets:** `customerPhone` is optional, validated, returned ONLY on authenticated staff REST endpoints, and NEVER returned on public endpoints or emitted on any Socket.io room (`staff`, `public`, or `ticket`).
+- **No phone exposure publicly or via sockets:** `customerPhone` is optional, validated (accepts optional leading `+` + 7–15 digits starting with `[1-9]`; local `03xx` numbers rejected) and canonicalized to `+<digits>`, returned ONLY on authenticated staff REST endpoints, and NEVER returned on public endpoints or emitted on any Socket.io room (`staff`, `public`, or `ticket`).
 
 ### 1.2 Atomic Token Numbers, State Transitions & Daily Reset
 - **Counter `$inc`:** Token numbers MUST use atomic `Counter.findOneAndUpdate({ businessId, dateKey }, { $inc: { seq: 1 } }, { new: true, upsert: true })`, retrying once on duplicate-key `11000`. Never `countDocuments() + 1`.
-- **`dateKey` & atomic lazy rollover:** `dateKey` (`YYYY-MM-DD`) uses `Business.timezone` (default `Asia/Karachi`, validated IANA timezone). On the first queue/public request of a new `dateKey`, atomically claim the rollover via `Business.findOneAndUpdate({ _id: businessId, lastRolloverDateKey: { $ne: currentDateKey } }, { $set: { lastRolloverDateKey: currentDateKey } })`; only the winner cancels earlier tickets (`dateKey < currentDateKey`, `status` in `['waiting', 'serving']`) as `'cancelled'` (`cancelledAt: now`).
+- **`dateKey` & atomic lazy rollover:** `dateKey` (`YYYY-MM-DD`) uses `Business.timezone` (default `Asia/Karachi`, validated IANA timezone). On the first queue/public request of a new `dateKey`, run the idempotent `Ticket.updateMany` (cancelling tickets with `dateKey < currentDateKey` and `status` in `['waiting', 'serving']`) FIRST, and only after it succeeds conditionally advance `Business.lastRolloverDateKey` (when `null` or `< currentDateKey`). Two concurrent requests at rollover may both run `updateMany`, which is idempotent and crash-safe.
   - **Known limitation (late-night salons/clinics):** Because `dateKey` flips at `00:00` in `Business.timezone`, open tickets still `'waiting'`/`'serving'` past midnight are cancelled on the first post-midnight request. A configurable cutoff hour is out of MVP scope.
 - **Token gaps acceptable:** Gaps in `tokenNumber` (e.g., if `Counter.$inc` succeeds before a rejected write, or after cancellations/no-shows) are expected and acceptable.
 - **Conditional atomic state transitions:** All status changes (`call-next`, `PATCH /api/queue/tickets/:ticketId/status`, lazy cancel) MUST use `findOneAndUpdate` including the expected current `status` in the filter; if nothing matches an existing ticket in that business, return `409 CONFLICT`.
@@ -118,7 +118,7 @@ Enables or disables public walk-in joins for `req.user.businessId`.
 - **Errors:** `400`, `401`, `403`, `500`
 
 #### `POST /api/queue/tickets`
-Staff adds walk-in (`source: "staff"`). Enforces lazy day-reset, max `200` waiting (`409`), and one active ticket per phone per `dateKey` (`409` if `customerPhone` provided and active on `dateKey`).
+Staff adds walk-in (`source: "staff"`). Enforces lazy day-reset, max `200` waiting (`409`), and one active ticket per canonical phone per `dateKey` (`409` if `customerPhone` provided and active on `dateKey`). `customerPhone` is canonicalized to `+<digits>` (`923001112233` -> `+923001112233`); local `03xx` numbers are rejected (`400`).
 - **Body:** `{ customerName, customerPhone? }`
 - **Response (`201`):** `{ ticket }`
 - **Sockets:** `ticket:created` -> `staff:<businessId>` (no phone) & `public:<businessId>`; wait-estimate fan-out -> `ticket:<id>`
@@ -148,9 +148,9 @@ Conditional atomic `findOneAndUpdate` matching `{ _id: ticketId, businessId, sta
 - **Errors:** `404`, `429`, `500`
 
 #### `POST /api/public/businesses/:slug/tickets`
-- **Auth:** None (`joinCode` required; rate-limited per IP and per `:slug`)
-- **Body:** `{ joinCode, customerName, customerPhone? }`
-- **Checks:** Valid `joinCode` (`403`), `< 200` waiting today (`409`), no active ticket for same `customerPhone` on `dateKey` (`409`). Generates `publicToken` (`crypto.randomBytes(32).toString('base64url')`).
+- **Auth:** None (`joinCode` required; rate-limited per IP, per `:slug`, and per canonical `+<digits>` phone)
+- **Body:** `{ joinCode, customerName, customerPhone? }` (`customerPhone` canonicalized to `+<digits>`; local `03xx` rejected)
+- **Checks:** Valid `joinCode` (`403`), `< 200` waiting today (`409`), no active ticket for same canonical `customerPhone` on `dateKey` (`409`). Generates `publicToken` (`crypto.randomBytes(32).toString('base64url')`).
 - **Response (`201`):** `{ ticket: { tokenNumber, dateKey, status: "waiting", positionAhead, estimatedWaitMinutes, publicToken } }`
 - **Sockets:** `ticket:created` -> `staff:<businessId>` (no phone) & `public:<businessId>`
 - **Errors:** `400`, `403`, `404`, `409`, `429`, `500`
@@ -164,7 +164,7 @@ Conditional atomic `findOneAndUpdate` matching `{ _id: ticketId, businessId, sta
 
 ## 4. Socket.io Real-Time Contract
 
-- **Security:** Configured with explicit `CORS_ORIGIN` allowlist (`credentials: true`), `maxHttpBufferSize: 10240` (10 KB), per-IP connection rate limit (`RATE_LIMIT_SOCKET_MAX` per `RATE_LIMIT_WINDOW_MS`), and per-socket join rate limit (`10` joins per 60s, max `3` rooms per public socket). If `socket.handshake.auth.token` is provided and invalid/expired or user/business inactive, reject handshake with `Error('UNAUTHORIZED')` (never downgrade to public). Authenticated staff sockets auto-disconnect when their JWT expires.
+- **Security:** Configured with explicit `CORS_ORIGIN` allowlist (`credentials: true`), `allowRequest` Origin validation on both polling and WebSocket upgrades (normalizing with `new URL(...).origin`, allowing absent `Origin` for non-browser clients), `maxHttpBufferSize: 10240` (10 KB), `TRUST_PROXY_HOPS`-aware per-IP connection rate limit (`RATE_LIMIT_SOCKET_MAX` per `RATE_LIMIT_WINDOW_MS`, with expired-entry pruning), and per-socket join rate limit (`10` joins per 60s, max `3` rooms per public socket). If `socket.handshake.auth.token` is provided and invalid/expired or user/business inactive, reject handshake with `Error('UNAUTHORIZED')` (never downgrade to public). Authenticated staff sockets auto-disconnect when their JWT expires.
 - **Global rule:** `customerPhone` and `publicTokenHash` are NEVER emitted on any socket room. All inbound socket payloads are validated with `z.strictObject` (strings only).
 
 ### Rooms & Client -> Server Events

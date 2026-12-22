@@ -16,7 +16,8 @@ const envSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
   RATE_LIMIT_PUBLIC_JOIN_MAX: z.coerce.number().int().positive().default(10),
   RATE_LIMIT_AUTH_MAX: z.coerce.number().int().positive().default(20),
-  RATE_LIMIT_SOCKET_MAX: z.coerce.number().int().positive().default(30)
+  RATE_LIMIT_SOCKET_MAX: z.coerce.number().int().positive().default(30),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0)
 });
 
 /**

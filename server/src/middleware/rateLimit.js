@@ -1,5 +1,6 @@
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { env } from '../config/env.js';
+import { normalizePhone } from '../utils/phone.js';
 
 const rateLimitHandler = (_req, res) => {
   res.status(429).json({
@@ -60,10 +61,10 @@ export const publicJoinPhoneLimiter = rateLimit({
   limit: 5,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  skip: (req) => typeof req.body?.customerPhone !== 'string' || !req.body.customerPhone.trim(),
+  skip: (req) => !normalizePhone(req.body?.customerPhone),
   keyGenerator: (req) => {
     const slug = typeof req.params?.slug === 'string' ? req.params.slug.toLowerCase() : 'unknown';
-    const phone = String(req.body.customerPhone).trim();
+    const phone = normalizePhone(req.body?.customerPhone) || 'invalid';
     return `${slug}:${phone}`;
   },
   handler: rateLimitHandler
