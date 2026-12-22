@@ -22,6 +22,10 @@ export function createApp() {
   );
   app.use(express.json({ limit: '10kb' }));
 
+  app.get('/health', (_req, res) => {
+    res.status(200).json({ ok: true });
+  });
+
   app.use('/api/auth', authRouter);
   app.use('/api/staff', staffRouter);
   app.use('/api/business', businessRouter);
