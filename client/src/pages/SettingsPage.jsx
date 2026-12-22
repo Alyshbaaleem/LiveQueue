@@ -4,11 +4,15 @@ import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { FormField } from '../components/FormField';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useStaffSettings } from '../hooks/useStaffSettings';
 import { canDeactivateStaffMember } from '../utils/staff';
 
 export function SettingsPage() {
   const { token, user, business, logout, updateBusiness } = useAuth();
+  useDocumentTitle(
+    business?.name ? `${business.name} — Settings — QueueFlow` : 'Settings — QueueFlow',
+  );
   const {
     staff,
     initialLoading,
@@ -118,16 +122,16 @@ export function SettingsPage() {
             </p>
           </div>
 
-          <nav aria-label="Settings navigation" className="flex items-center gap-3 shrink-0">
+          <nav aria-label="Settings navigation" className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               to="/dashboard"
-              className="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Dashboard
             </Link>
             <Link
               to="/print-qr"
-              className="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Print QR
             </Link>
@@ -312,7 +316,7 @@ export function SettingsPage() {
                       type="button"
                       aria-pressed={showPassword}
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="text-[13px] font-semibold text-accent hover:text-accent-dark px-1 py-0.5 rounded-[4px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="inline-flex items-center min-h-[44px] text-[13px] font-semibold text-accent hover:text-accent-dark px-2 rounded-[4px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       {showPassword ? 'Hide password' : 'Show password'}
                     </button>
@@ -433,7 +437,7 @@ export function SettingsPage() {
                     </Button>
                     <Link
                       to="/print-qr"
-                      className="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       Print QR poster
                     </Link>
@@ -445,10 +449,10 @@ export function SettingsPage() {
             {/* Card 3: Public join */}
             <Card title="Public join" titleId="public-join-heading">
               <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-3 min-h-[44px]">
                   <label
                     htmlFor="public-join-switch"
-                    className="text-[15px] font-semibold text-text cursor-pointer"
+                    className="text-[15px] font-semibold text-text cursor-pointer py-2"
                   >
                     Customers can join by QR
                   </label>
@@ -464,20 +468,24 @@ export function SettingsPage() {
                       aria-checked={publicJoinEnabled}
                       disabled={isTogglingPublicJoin}
                       onClick={() => togglePublicJoin(!publicJoinEnabled)}
-                      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                        publicJoinEnabled
-                          ? 'bg-accent border-accent'
-                          : 'bg-bg border-input-border'
-                      }`}
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[48px] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       <span
                         aria-hidden="true"
-                        className={`inline-block h-5 w-5 rounded-full transition-transform ${
+                        className={`relative inline-flex h-7 w-12 items-center rounded-full border transition-colors ${
                           publicJoinEnabled
-                            ? 'translate-x-6 bg-surface'
-                            : 'translate-x-1 bg-text-secondary'
+                            ? 'bg-accent border-accent'
+                            : 'bg-bg border-input-border'
                         }`}
-                      />
+                      >
+                        <span
+                          className={`inline-block h-5 w-5 rounded-full transition-transform ${
+                            publicJoinEnabled
+                              ? 'translate-x-6 bg-surface'
+                              : 'translate-x-1 bg-text-secondary'
+                          }`}
+                        />
+                      </span>
                     </button>
                   </div>
                 </div>

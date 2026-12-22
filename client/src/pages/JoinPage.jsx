@@ -4,6 +4,7 @@ import { apiRequest } from '../api/client';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { FormField } from '../components/FormField';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { mapApiError } from '../utils/errors';
 import { parseJoinCodeFromHash } from '../utils/joinHash';
 import { normalizePhone } from '../utils/phone';
@@ -18,6 +19,11 @@ export function JoinPage() {
   const existingTicket = getStoredPublicTicket(slug);
 
   const [queueInfo, setQueueInfo] = useState(null);
+  useDocumentTitle(
+    queueInfo?.business?.name
+      ? `Join ${queueInfo.business.name} — QueueFlow`
+      : 'Join Queue — QueueFlow',
+  );
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState('');

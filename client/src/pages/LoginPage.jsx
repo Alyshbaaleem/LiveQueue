@@ -4,9 +4,11 @@ import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { FormField } from '../components/FormField';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { mapApiError } from '../utils/errors';
 
 export function LoginPage() {
+  useDocumentTitle('Sign in — QueueFlow');
   const { isAuthenticated, isInitializing, login } = useAuth();
   const navigate = useNavigate();
 
@@ -91,7 +93,7 @@ export function LoginPage() {
                   type="button"
                   aria-pressed={showPassword}
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="text-[13px] font-semibold text-accent hover:text-accent-dark px-1 py-0.5 rounded-[4px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex items-center min-h-[44px] text-[13px] font-semibold text-accent hover:text-accent-dark px-2 rounded-[4px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {showPassword ? 'Hide password' : 'Show password'}
                 </button>
@@ -121,7 +123,7 @@ export function LoginPage() {
             New clinic or salon?{' '}
             <Link
               to="/register"
-              className="font-semibold text-accent hover:text-accent-dark underline underline-offset-2 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex items-center min-h-[44px] px-1 font-semibold text-accent hover:text-accent-dark underline underline-offset-2 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Register your business
             </Link>

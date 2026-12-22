@@ -128,7 +128,7 @@ export function createStaffSettingsStore({
 
     if (!nextActive && !canDeactivateStaffMember(member, currentUserId)) {
       setState({
-        staffActionError: 'You cannot deactivate your own account.',
+        staffActionError: mapApiError({ status: 409, code: 'CONFLICT' }, 'toggleStaff'),
       });
       return;
     }

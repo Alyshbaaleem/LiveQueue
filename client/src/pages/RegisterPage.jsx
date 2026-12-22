@@ -4,9 +4,11 @@ import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { FormField } from '../components/FormField';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { mapApiError } from '../utils/errors';
 
 export function RegisterPage() {
+  useDocumentTitle('Register — QueueFlow');
   const { isAuthenticated, isInitializing, register } = useAuth();
   const navigate = useNavigate();
 
@@ -158,7 +160,7 @@ export function RegisterPage() {
                 Business type <span className="text-text-secondary font-normal">*</span>
               </legend>
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex items-center gap-2.5 rounded-[8px] border border-input-border p-3 bg-surface cursor-pointer has-[:checked]:border-accent has-[:checked]:bg-accent-tint">
+                <label className="flex items-center gap-2.5 min-h-[44px] rounded-[8px] border border-input-border p-3 bg-surface cursor-pointer has-[:checked]:border-accent has-[:checked]:bg-accent-tint">
                   <input
                     type="radio"
                     name="businessType"
@@ -171,7 +173,7 @@ export function RegisterPage() {
                     Clinic
                   </span>
                 </label>
-                <label className="flex items-center gap-2.5 rounded-[8px] border border-input-border p-3 bg-surface cursor-pointer has-[:checked]:border-accent has-[:checked]:bg-accent-tint">
+                <label className="flex items-center gap-2.5 min-h-[44px] rounded-[8px] border border-input-border p-3 bg-surface cursor-pointer has-[:checked]:border-accent has-[:checked]:bg-accent-tint">
                   <input
                     type="radio"
                     name="businessType"
@@ -232,7 +234,7 @@ export function RegisterPage() {
                   type="button"
                   aria-pressed={showPassword}
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="text-[13px] font-semibold text-accent hover:text-accent-dark px-1 py-0.5 rounded-[4px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex items-center min-h-[44px] text-[13px] font-semibold text-accent hover:text-accent-dark px-2 rounded-[4px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {showPassword ? 'Hide password' : 'Show password'}
                 </button>
@@ -312,7 +314,7 @@ export function RegisterPage() {
             Already registered?{' '}
             <Link
               to="/login"
-              className="font-semibold text-accent hover:text-accent-dark underline underline-offset-2 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex items-center min-h-[44px] px-1 font-semibold text-accent hover:text-accent-dark underline underline-offset-2 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Sign in
             </Link>

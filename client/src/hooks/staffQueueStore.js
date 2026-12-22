@@ -345,8 +345,7 @@ export function createStaffQueueStore({
         await fetchQueue({ background: true });
         return {
           ok: false,
-          message:
-            'Queue changed, refreshed. Check if that phone already has an active ticket today or the queue is full.',
+          message: mapApiError(err, 'addWalkInConflict'),
         };
       }
       return {

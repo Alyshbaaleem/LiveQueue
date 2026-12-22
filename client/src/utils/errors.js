@@ -69,9 +69,13 @@ export function mapApiError(error, context = 'generic') {
     }
   }
 
+  if (context === 'addWalkInConflict') {
+    return 'Queue changed, refreshed. Check if that phone already has an active ticket today or the queue is full.';
+  }
+
   if (context === 'publicJoin') {
     if (status === 403 || code === 'FORBIDDEN') {
-      return 'Invalid join code or public joining is currently disabled.';
+      return 'Public joining is currently turned off or this QR code is invalid.';
     }
     if (status === 404 || code === 'NOT_FOUND') {
       return 'This queue was not found';
@@ -85,6 +89,9 @@ export function mapApiError(error, context = 'generic') {
   }
 
   if (context === 'publicTicket') {
+    if (status === 403 || code === 'FORBIDDEN') {
+      return 'Public joining is currently turned off or your ticket is unavailable.';
+    }
     if (status === 401 || status === 404 || code === 'UNAUTHORIZED' || code === 'NOT_FOUND') {
       return 'Your ticket was not found or has expired.';
     }

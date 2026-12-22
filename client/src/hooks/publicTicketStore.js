@@ -286,6 +286,12 @@ export function createPublicTicketStore({
               refreshing: false,
               loadError: '',
             });
+          } else if (ack?.error?.code === 'FORBIDDEN') {
+            setState({
+              initialLoading: false,
+              refreshing: false,
+              loadError: mapApiError({ status: 403, code: 'FORBIDDEN' }, 'publicTicket'),
+            });
           }
         },
       );

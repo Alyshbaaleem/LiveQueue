@@ -3,7 +3,18 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { StatusBadge } from '../components/StatusBadge';
 import { TERMINAL_TICKET_STATUSES } from '../hooks/publicTicketStore';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { usePublicTicket } from '../hooks/usePublicTicket';
+
+function getTerminalMessage(status) {
+  if (status === 'cancelled') {
+    return 'This ticket was cancelled.';
+  }
+  if (status === 'no_show') {
+    return 'This ticket was marked as no-show.';
+  }
+  return 'This ticket is completed.';
+}
 
 export function TicketPage() {
   const { slug } = useParams();
@@ -17,6 +28,10 @@ export function TicketPage() {
     nearNotified,
     fetchTicket,
   } = usePublicTicket({ slug });
+
+  useDocumentTitle(
+    ticket?.tokenNumber ? `Ticket #${ticket.tokenNumber} — QueueFlow` : 'Live Ticket — QueueFlow',
+  );
 
   const joinPath = `/join/${encodeURIComponent(slug || '')}`;
   const isTerminal = ticket && TERMINAL_TICKET_STATUSES.has(ticket.status);
@@ -71,7 +86,7 @@ export function TicketPage() {
             <p role="alert" className="text-[15px] font-semibold text-error">
               {loadError}
             </p>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <Button
                 variant="secondary"
                 size="sm"
@@ -80,6 +95,12 @@ export function TicketPage() {
               >
                 {refreshing ? 'Retrying...' : 'Retry'}
               </Button>
+              <Link
+                to={joinPath}
+                className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-[8px] border border-border bg-surface text-[14px] font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Back to join page
+              </Link>
             </div>
           </Card>
         ) : ticket ? (
@@ -121,7 +142,11 @@ export function TicketPage() {
             ) : null}
 
             <Card title="Your ticket" titleId="your-ticket-heading">
-              <div className="flex items-center justify-between gap-3">
+              <div
+                aria-live="polite"
+                aria-atomic="true"
+                className="flex items-center justify-between gap-3"
+              >
                 <p className="text-[64px] font-bold leading-none text-text tracking-tight">
                   #{ticket.tokenNumber}
                 </p>
@@ -153,7 +178,7 @@ export function TicketPage() {
               {isTerminal ? (
                 <div className="mt-6 pt-4 border-t border-border">
                   <p className="text-[14px] text-text-secondary mb-4">
-                    This ticket is no longer active.
+                    {getTerminalMessage(ticket.status)}
                   </p>
                   <Link
                     to={joinPath}
