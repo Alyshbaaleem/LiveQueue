@@ -21,10 +21,11 @@ export function setUnauthorizedHandler(handler) {
 
 export async function apiRequest(
   path,
-  { method = 'GET', body, token, auth = true, signal } = {},
+  { method = 'GET', body, token, auth = true, headers: extraHeaders, signal } = {},
 ) {
   const headers = {
     Accept: 'application/json',
+    ...extraHeaders,
   };
 
   if (body !== undefined) {

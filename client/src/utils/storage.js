@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'queueflow_staff_token';
+const PUBLIC_TICKET_PREFIX = 'queueflow_public_ticket:';
 const memoryStorage = new Map();
 
 function readFromLocalStorage(key) {
@@ -48,4 +49,49 @@ export function setStoredToken(token) {
 
 export function clearStoredToken() {
   removeFromLocalStorage(TOKEN_KEY);
+}
+
+function getPublicTicketKey(slug) {
+  return `${PUBLIC_TICKET_PREFIX}${slug}`;
+}
+
+export function savePublicTicket({ slug, publicToken }) {
+  if (!slug || !publicToken) {
+    return;
+  }
+  writeToLocalStorage(
+    getPublicTicketKey(slug),
+    JSON.stringify({ slug, publicToken }),
+  );
+}
+
+export function getStoredPublicTicket(slug) {
+  if (!slug) {
+    return null;
+  }
+  const raw = readFromLocalStorage(getPublicTicketKey(slug));
+  if (!raw) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      parsed.slug === slug &&
+      typeof parsed.publicToken === 'string' &&
+      parsed.publicToken
+    ) {
+      return parsed;
+    }
+  } catch {
+    // Ignore malformed stored value.
+  }
+  return null;
+}
+
+export function clearStoredPublicTicket(slug) {
+  if (!slug) {
+    return;
+  }
+  removeFromLocalStorage(getPublicTicketKey(slug));
 }
