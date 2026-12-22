@@ -6,9 +6,15 @@ Real-time, multi-tenant queue management for clinics and salons—customers scan
 
 ## Screenshots
 
-| Staff Dashboard | Customer Join | Live Ticket | Owner Settings |
-| --- | --- | --- | --- |
-| ![Staff dashboard](docs/screenshots/dashboard.png) | ![Customer join](docs/screenshots/join.png) | ![Live ticket](docs/screenshots/ticket.png) | ![Owner settings](docs/screenshots/settings.png) |
+| Staff Dashboard | Customer Join | Live Ticket |
+| --- | --- | --- |
+| ![Staff dashboard showing now serving, waiting list, and walk-in form](docs/screenshots/dashboard.png) | ![Mobile customer join form with name and required phone](docs/screenshots/join.png) | ![Live customer ticket showing token number, people ahead, and estimated wait](docs/screenshots/ticket.png) |
+| **Staff Dashboard** — Serve, call next, cancel, and add walk-ins live. | **Customer Join** — Scan QR to join with name and phone validation. | **Live Ticket** — Real-time token status, people ahead, and wait estimate. |
+
+| Owner Settings | Printable QR Poster | Automated Tests |
+| --- | --- | --- |
+| ![Owner settings with staff management, join code rotation, and public join switch](docs/screenshots/ownerSetting.png) | ![Printable QR poster with business name and join URL](docs/screenshots/print-qr.png) | ![Terminal output showing 45 passing backend unit and Atlas integration tests](docs/screenshots/tickets.png) |
+| **Owner Settings** — Manage staff accounts, rotate join code, and toggle QR join. | **Printable QR Poster** — Reception poster ready for browser printing. | **Automated Tests** — Backend unit and MongoDB Atlas integration suite passing. |
 
 ## How It Works
 
