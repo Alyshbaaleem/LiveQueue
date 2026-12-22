@@ -97,6 +97,8 @@ export async function ensureDailyRollover(business, now = new Date()) {
     );
   }
 
+  business.lastRolloverDateKey = currentDateKey;
+
   return currentDateKey;
 }
 
@@ -148,6 +150,7 @@ export async function createStaffTicket({ business, customerName, customerPhone 
   if (customerPhone) {
     const existingActive = await Ticket.findOne({
       businessId: business._id,
+      dateKey,
       customerPhone,
       status: { $in: ['waiting', 'serving'] }
     }).lean();

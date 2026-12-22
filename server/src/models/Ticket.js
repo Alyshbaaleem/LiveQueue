@@ -80,7 +80,7 @@ ticketSchema.index(
   }
 );
 ticketSchema.index(
-  { businessId: 1, customerPhone: 1 },
+  { businessId: 1, dateKey: 1, customerPhone: 1 },
   {
     unique: true,
     partialFilterExpression: {
