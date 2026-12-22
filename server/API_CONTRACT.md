@@ -18,10 +18,10 @@ MVP Scope: `auth`, `staff queue actions`, `public join`, `real-time` (single que
   - `POST /api/public/businesses/:slug/tickets` enforces: `Business.publicJoinEnabled === true` (`403 FORBIDDEN` when false), valid `joinCode` (timing-safe match, `403`), rate limits per IP (`max(100, RATE_LIMIT_PUBLIC_JOIN_MAX * 10)` per `RATE_LIMIT_WINDOW_MS`), per `:slug` (`max(30, RATE_LIMIT_PUBLIC_JOIN_MAX * 3)` per `RATE_LIMIT_WINDOW_MS`), and per phone (`5` per 15m), plus max `200` `"waiting"` tickets (`409 CONFLICT` when full).
   - Public lookup (`GET /queue`, `GET /ticket`) is rate-limited (`max(60, RATE_LIMIT_PUBLIC_JOIN_MAX * 6)` per `RATE_LIMIT_WINDOW_MS` per IP+slug).
   - Auth routes are rate-limited by IP (`RATE_LIMIT_AUTH_MAX` per `RATE_LIMIT_WINDOW_MS`), and `POST /api/auth/login` is additionally limited per normalized email (`10` per 15m).
-  - **Duplicate prevention (not abuse control):** At most one active (`"waiting"` or `"serving"`) ticket per `customerPhone` per business per `dateKey` (`409 CONFLICT`) when `customerPhone` is provided; because `customerPhone` is optional, this prevents accidental duplicate joins within a day rather than anonymous spam.
+  - **Duplicate prevention (not abuse control):** At most one active (`"waiting"` or `"serving"`) ticket per `customerPhone` per business per `dateKey` (`409 CONFLICT`) when `customerPhone` is present; `customerPhone` is required on public join and optional on staff walk-ins.
   - `joinCode` is returned ONLY to authenticated `owner` users (never to `staff` or public clients).
 - **Per-ticket access (`publicToken`):** Generated via `crypto.randomBytes(32).toString('base64url')`, stored as SHA-256 `publicTokenHash`, and sent by clients in the `X-Ticket-Token` request header (or `ticket:join` socket payload)—never in the URL path.
-- **No phone exposure publicly or via sockets:** `customerPhone` is optional, validated (accepts optional leading `+` + 7–15 digits starting with `[1-9]`; local `03xx` numbers rejected) and canonicalized to `+<digits>`, returned ONLY on authenticated staff REST endpoints, and NEVER returned on public endpoints or emitted on any Socket.io room (`staff`, `public`, or `ticket`).
+- **No phone exposure publicly or via sockets:** `customerPhone` is required on public join (optional on staff walk-in), validated (accepts optional leading `+` + 7–15 digits starting with `[1-9]`; local `03xx` numbers rejected) and canonicalized to `+<digits>`, returned ONLY on authenticated staff REST endpoints, and NEVER returned on public endpoints or emitted on any Socket.io room (`staff`, `public`, or `ticket`).
 
 ### 1.2 Atomic Token Numbers, State Transitions & Daily Reset
 - **Counter `$inc`:** Token numbers MUST use atomic `Counter.findOneAndUpdate({ businessId, dateKey }, { $inc: { seq: 1 } }, { new: true, upsert: true })`, retrying once on duplicate-key `11000`. Never `countDocuments() + 1`.
@@ -149,7 +149,7 @@ Conditional atomic `findOneAndUpdate` matching `{ _id: ticketId, businessId, sta
 
 #### `POST /api/public/businesses/:slug/tickets`
 - **Auth:** None (`joinCode` required; rate-limited per IP, per `:slug`, and per canonical `+<digits>` phone)
-- **Body:** `{ joinCode, customerName, customerPhone? }` (`customerPhone` canonicalized to `+<digits>`; local `03xx` rejected)
+- **Body:** `{ joinCode, customerName, customerPhone }` (`customerPhone` required, canonicalized to `+<digits>`; local `03xx` rejected)
 - **Checks:** Valid `joinCode` (`403`), `< 200` waiting today (`409`), no active ticket for same canonical `customerPhone` on `dateKey` (`409`). Generates `publicToken` (`crypto.randomBytes(32).toString('base64url')`).
 - **Response (`201`):** `{ ticket: { tokenNumber, dateKey, status: "waiting", positionAhead, estimatedWaitMinutes, publicToken } }`
 - **Sockets:** `ticket:created` -> `staff:<businessId>` (no phone) & `public:<businessId>`

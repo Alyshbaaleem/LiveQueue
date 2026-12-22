@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { apiRequest } from '../api/client';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -7,8 +7,9 @@ import { FormField } from '../components/FormField';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { mapApiError } from '../utils/errors';
 import { parseJoinCodeFromHash } from '../utils/joinHash';
+import { resolveExistingPublicTicket } from '../utils/joinPreflight';
 import { normalizePhone } from '../utils/phone';
-import { getStoredPublicTicket, savePublicTicket } from '../utils/storage';
+import { savePublicTicket } from '../utils/storage';
 
 export function JoinPage() {
   const { slug } = useParams();
@@ -16,7 +17,6 @@ export function JoinPage() {
   const navigate = useNavigate();
 
   const joinCode = parseJoinCodeFromHash(location.hash);
-  const existingTicket = getStoredPublicTicket(slug);
 
   const [queueInfo, setQueueInfo] = useState(null);
   useDocumentTitle(
@@ -53,14 +53,21 @@ export function JoinPage() {
       }
 
       try {
-        const data = await apiRequest(
-          `/api/public/businesses/${encodeURIComponent(slug)}/queue`,
-          { auth: false },
-        );
+        const [preflight, queueData] = await Promise.all([
+          resolveExistingPublicTicket({ slug }),
+          apiRequest(`/api/public/businesses/${encodeURIComponent(slug)}/queue`, {
+            auth: false,
+          }),
+        ]);
         if (seq !== fetchSeqRef.current) return;
 
+        if (preflight.action === 'redirect') {
+          navigate(preflight.to, { replace: true });
+          return;
+        }
+
         hasLoadedOnceRef.current = true;
-        setQueueInfo(data);
+        setQueueInfo(queueData);
         setLoadError('');
       } catch (err) {
         if (seq !== fetchSeqRef.current || err?.name === 'AbortError') return;
@@ -73,7 +80,7 @@ export function JoinPage() {
         }
       }
     },
-    [slug],
+    [slug, navigate],
   );
 
   useEffect(() => {
@@ -101,7 +108,9 @@ export function JoinPage() {
     }
 
     const phoneCheck = normalizePhone(customerPhone);
-    if (!phoneCheck.valid) {
+    if (!customerPhone.trim()) {
+      errors.customerPhone = 'Enter your phone number (e.g. 0300 1234567).';
+    } else if (!phoneCheck.valid) {
       errors.customerPhone = phoneCheck.error;
     }
 
@@ -114,23 +123,16 @@ export function JoinPage() {
     setIsSubmitting(true);
 
     try {
-      const body = phoneCheck.normalized
-        ? {
-            joinCode,
-            customerName: trimmedName,
-            customerPhone: phoneCheck.normalized,
-          }
-        : {
-            joinCode,
-            customerName: trimmedName,
-          };
-
       const data = await apiRequest(
         `/api/public/businesses/${encodeURIComponent(slug)}/tickets`,
         {
           method: 'POST',
           auth: false,
-          body,
+          body: {
+            joinCode,
+            customerName: trimmedName,
+            customerPhone: phoneCheck.normalized,
+          },
         },
       );
 
@@ -194,66 +196,57 @@ export function JoinPage() {
               A valid check-in code is required to join{' '}
               {queueInfo?.business?.name || 'this queue'}.
             </p>
-            {existingTicket ? (
-              <div className="mt-5 pt-4 border-t border-border">
-                <Link
-                  to={`/t/${encodeURIComponent(slug)}`}
-                  className="inline-flex items-center justify-center w-full min-h-[44px] px-4 py-2 rounded-[8px] bg-surface text-accent border border-accent text-[15px] font-semibold hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                  View your current ticket
-                </Link>
-              </div>
-            ) : null}
           </Card>
         ) : (
-          <>
-            <Card>
-              <div className="mb-4 pb-3 border-b border-border flex items-center justify-between gap-2">
-                <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
-                  Join walk-in queue
-                </span>
-                <span className="text-[13px] font-semibold text-text-secondary">
-                  Waiting: {queueInfo?.waitingCount ?? 0}
-                </span>
-              </div>
+          <Card>
+            <div className="mb-4 pb-3 border-b border-border flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+                Join walk-in queue
+              </span>
+              <span className="text-[13px] font-semibold text-text-secondary">
+                Waiting: {queueInfo?.waitingCount ?? 0}
+              </span>
+            </div>
 
-              <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-                {submitError ? (
-                  <div
-                    role="alert"
-                    className="rounded-[8px] border border-error bg-surface p-3 text-[14px] font-semibold text-error"
-                  >
-                    {submitError}
-                  </div>
-                ) : null}
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+              {submitError ? (
+                <div
+                  role="alert"
+                  className="rounded-[8px] border border-error bg-surface p-3 text-[14px] font-semibold text-error"
+                >
+                  {submitError}
+                </div>
+              ) : null}
 
-                <FormField
-                  id="join-name"
-                  name="customerName"
-                  label="Name"
-                  type="text"
-                  autoComplete="name"
-                  maxLength={80}
-                  required
-                  value={customerName}
-                  error={fieldErrors.customerName}
-                  onChange={(e) => {
-                    setCustomerName(e.target.value);
-                    if (fieldErrors.customerName) {
-                      setFieldErrors((prev) => ({ ...prev, customerName: '' }));
-                    }
-                    if (submitError) setSubmitError('');
-                  }}
-                />
+              <FormField
+                id="join-name"
+                name="customerName"
+                label="Name"
+                type="text"
+                autoComplete="name"
+                maxLength={80}
+                required
+                value={customerName}
+                error={fieldErrors.customerName}
+                onChange={(e) => {
+                  setCustomerName(e.target.value);
+                  if (fieldErrors.customerName) {
+                    setFieldErrors((prev) => ({ ...prev, customerName: '' }));
+                  }
+                  if (submitError) setSubmitError('');
+                }}
+              />
 
+              <div className="flex flex-col gap-1">
                 <FormField
                   id="join-phone"
                   name="customerPhone"
-                  label="Phone (optional)"
+                  label="Phone"
                   type="tel"
                   autoComplete="tel"
                   inputMode="tel"
                   hint="e.g. 0300 1234567"
+                  required
                   value={customerPhone}
                   error={fieldErrors.customerPhone}
                   onChange={(e) => {
@@ -264,25 +257,16 @@ export function JoinPage() {
                     if (submitError) setSubmitError('');
                   }}
                 />
-
-                <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-                  {isSubmitting ? 'Getting token...' : 'Get my token'}
-                </Button>
-              </form>
-
-              {existingTicket ? (
-                <p className="mt-4 pt-3 border-t border-border text-[13px] text-text-secondary text-center">
-                  Already have a ticket?{' '}
-                  <Link
-                    to={`/t/${encodeURIComponent(slug)}`}
-                    className="font-semibold text-accent hover:text-accent-dark underline underline-offset-2 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    View live ticket
-                  </Link>
+                <p className="text-[13px] text-text-secondary">
+                  Used to prevent duplicate tickets. Staff may contact you.
                 </p>
-              ) : null}
-            </Card>
-          </>
+              </div>
+
+              <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
+                {isSubmitting ? 'Getting token...' : 'Get my token'}
+              </Button>
+            </form>
+          </Card>
         )}
       </main>
     </div>

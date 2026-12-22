@@ -138,7 +138,8 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
       .post(`/api/public/businesses/${business.slug}/tickets`)
       .send({
         joinCode: 'WRONG1',
-        customerName: 'Zoya'
+        customerName: 'Zoya',
+        customerPhone: '+923001000001'
       });
     assert.equal(badRes.status, 403);
     assert.equal(badRes.body.error.code, 'FORBIDDEN');
@@ -147,13 +148,47 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
       .post(`/api/public/businesses/${business.slug}/tickets`)
       .send({
         joinCode: business.joinCode,
-        customerName: 'Zoya'
+        customerName: 'Zoya',
+        customerPhone: '+923001000001'
       });
     assert.equal(okRes.status, 201);
     assert.equal(okRes.body.ticket.tokenNumber, 1);
     assert.equal(okRes.body.ticket.status, 'waiting');
     assert.equal(typeof okRes.body.ticket.publicToken, 'string');
     assert.ok(okRes.body.ticket.publicToken.length >= 40);
+  });
+
+  it('requires customerPhone on public join (400) and rejects duplicate active phone (409)', async () => {
+    const { business } = await registerBusiness('reqphone');
+
+    const missingPhone = await request(app)
+      .post(`/api/public/businesses/${business.slug}/tickets`)
+      .send({
+        joinCode: business.joinCode,
+        customerName: 'No Phone'
+      });
+    assert.equal(missingPhone.status, 400);
+    assert.equal(missingPhone.body.error.code, 'VALIDATION_ERROR');
+
+    const phone = '+923001000099';
+    const first = await request(app)
+      .post(`/api/public/businesses/${business.slug}/tickets`)
+      .send({
+        joinCode: business.joinCode,
+        customerName: 'First Guest',
+        customerPhone: phone
+      });
+    assert.equal(first.status, 201);
+
+    const dup = await request(app)
+      .post(`/api/public/businesses/${business.slug}/tickets`)
+      .send({
+        joinCode: business.joinCode,
+        customerName: 'Second Guest',
+        customerPhone: phone
+      });
+    assert.equal(dup.status, 409);
+    assert.equal(dup.body.error.code, 'CONFLICT');
   });
 
   it('returns 403 when publicJoinEnabled=false, 404 for unknown slug, and 404 for inactive business', async () => {
@@ -168,13 +203,13 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
 
     const disabledJoin = await request(app)
       .post(`/api/public/businesses/${business.slug}/tickets`)
-      .send({ joinCode: business.joinCode, customerName: 'Blocked' });
+      .send({ joinCode: business.joinCode, customerName: 'Blocked', customerPhone: '+923001000002' });
     assert.equal(disabledJoin.status, 403);
     assert.equal(disabledJoin.body.error.code, 'FORBIDDEN');
 
     const unknownRes = await request(app)
       .post('/api/public/businesses/does-not-exist-999/tickets')
-      .send({ joinCode: 'AAAAAA', customerName: 'Ghost' });
+      .send({ joinCode: 'AAAAAA', customerName: 'Ghost', customerPhone: '+923001000003' });
     assert.equal(unknownRes.status, 404);
     assert.equal(unknownRes.body.error.code, 'NOT_FOUND');
 
@@ -182,7 +217,7 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
 
     const inactiveJoin = await request(app)
       .post(`/api/public/businesses/${business.slug}/tickets`)
-      .send({ joinCode: business.joinCode, customerName: 'Inactive' });
+      .send({ joinCode: business.joinCode, customerName: 'Inactive', customerPhone: '+923001000004' });
     assert.equal(inactiveJoin.status, 404);
 
     const inactiveQueue = await request(app).get(`/api/public/businesses/${business.slug}/queue`);
@@ -202,12 +237,12 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
 
     const oldAttempt = await request(app)
       .post(`/api/public/businesses/${business.slug}/tickets`)
-      .send({ joinCode: oldCode, customerName: 'Old Code User' });
+      .send({ joinCode: oldCode, customerName: 'Old Code User', customerPhone: '+923001000005' });
     assert.equal(oldAttempt.status, 403);
 
     const newAttempt = await request(app)
       .post(`/api/public/businesses/${business.slug}/tickets`)
-      .send({ joinCode: newCode, customerName: 'New Code User' });
+      .send({ joinCode: newCode, customerName: 'New Code User', customerPhone: '+923001000005' });
     assert.equal(newAttempt.status, 201);
   });
 
@@ -216,7 +251,7 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
 
     const joinRes = await request(app)
       .post(`/api/public/businesses/${business.slug}/tickets`)
-      .send({ joinCode: business.joinCode, customerName: 'Public Customer' });
+      .send({ joinCode: business.joinCode, customerName: 'Public Customer', customerPhone: '+923001000006' });
     assert.equal(joinRes.status, 201);
 
     const rawToken = joinRes.body.ticket.publicToken;
@@ -255,7 +290,7 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
 
     const joinA = await request(app)
       .post(`/api/public/businesses/${bizA.business.slug}/tickets`)
-      .send({ joinCode: bizA.business.joinCode, customerName: 'Token Owner A' });
+      .send({ joinCode: bizA.business.joinCode, customerName: 'Token Owner A', customerPhone: '+923001000007' });
     assert.equal(joinA.status, 201);
     const tokenA = joinA.body.ticket.publicToken;
 
@@ -345,7 +380,8 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
           .post(`/api/public/businesses/${business.slug}/tickets`)
           .send({
             joinCode: business.joinCode,
-            customerName: `Guest ${i + 1}`
+            customerName: `Guest ${i + 1}`,
+            customerPhone: `+92300200${String(1000 + i).padStart(4, '0')}`
           })
       )
     );
@@ -405,7 +441,8 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
       .post(`/api/public/businesses/${business.slug}/tickets`)
       .send({
         joinCode: business.joinCode,
-        customerName: 'Overflow Guest'
+        customerName: 'Overflow Guest',
+        customerPhone: '+923005556688'
       });
     assert.equal(overflow.status, 409);
     assert.equal(overflow.body.error.code, 'CONFLICT');
@@ -420,7 +457,8 @@ describe('Phase 3 Public Customer Flow Integration Tests (Atlas Test DB)', () =>
         .post(`/api/public/businesses/${business.slug}/tickets`)
         .send({
           joinCode: 'BADCOD',
-          customerName: `Attempt ${i}`
+          customerName: `Attempt ${i}`,
+          customerPhone: `+92300300${String(1000 + i).padStart(4, '0')}`
         });
       responses.push(res);
     }

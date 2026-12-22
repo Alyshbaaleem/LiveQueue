@@ -289,10 +289,18 @@ describe('Phase 4 Socket.io Real-Time Integration Tests (Atlas Test DB)', () => 
 
     const t1Join = await request(app)
       .post(`/api/public/businesses/${owner.business.slug}/tickets`)
-      .send({ joinCode: owner.business.joinCode, customerName: 'First' });
+      .send({
+        joinCode: owner.business.joinCode,
+        customerName: 'First',
+        customerPhone: '+923004000001'
+      });
     const t2Join = await request(app)
       .post(`/api/public/businesses/${owner.business.slug}/tickets`)
-      .send({ joinCode: owner.business.joinCode, customerName: 'Second' });
+      .send({
+        joinCode: owner.business.joinCode,
+        customerName: 'Second',
+        customerPhone: '+923004000002'
+      });
     assert.equal(t1Join.status, 201);
     assert.equal(t2Join.status, 201);
     assert.equal(t2Join.body.ticket.positionAhead, 1);
@@ -351,7 +359,11 @@ describe('Phase 4 Socket.io Real-Time Integration Tests (Atlas Test DB)', () => 
 
     const t4Join = await request(app)
       .post(`/api/public/businesses/${owner.business.slug}/tickets`)
-      .send({ joinCode: owner.business.joinCode, customerName: 'Fourth' });
+      .send({
+        joinCode: owner.business.joinCode,
+        customerName: 'Fourth',
+        customerPhone: '+923004000003'
+      });
     assert.equal(t4Join.status, 201);
     assert.equal(t4Join.body.ticket.positionAhead, 3);
 
@@ -393,7 +405,11 @@ describe('Phase 4 Socket.io Real-Time Integration Tests (Atlas Test DB)', () => 
 
     const joinA = await request(app)
       .post(`/api/public/businesses/${bizA.business.slug}/tickets`)
-      .send({ joinCode: bizA.business.joinCode, customerName: 'Customer A' });
+      .send({
+        joinCode: bizA.business.joinCode,
+        customerName: 'Customer A',
+        customerPhone: '+923004000004'
+      });
     const tokenA = joinA.body.ticket.publicToken;
 
     const pubSocket = await connectClient(baseUrl);

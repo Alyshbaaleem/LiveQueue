@@ -20,7 +20,7 @@ npm run dev            # starts server on PORT (default 5000)
 npm test               # runs unit and Atlas _test integration tests sequentially
 ```
 
-> **Phone number format:** `customerPhone` is optional. Local formats starting with `0` (such as `03xx`) are rejected by validation; the frontend must send international format (e.g. `+923001112233` or `923001112233`), which the backend canonicalizes to `+<digits>`.
+> **Phone number format:** `customerPhone` is required on public join and optional on staff walk-ins. Local formats starting with `0` (such as `03xx`) are rejected by validation; the frontend must send international format (e.g. `+923001112233` or `923001112233`), which the backend canonicalizes to `+<digits>`.
 
 > **Index note:** When upgrading existing databases after schema index changes, run `node scripts/sync-indexes.js` from `server/` so MongoDB replaces superseded indexes on `Ticket`.
 

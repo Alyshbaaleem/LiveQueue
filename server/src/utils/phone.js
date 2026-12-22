@@ -16,8 +16,9 @@ export function normalizePhone(raw) {
   return `+${digits}`;
 }
 
-export const optionalPhoneSchema = z
-  .string()
+export const requiredPhoneSchema = z
+  .string({ error: 'Phone number is required' })
   .refine((val) => normalizePhone(val) !== null, { error: 'Invalid phone number' })
-  .transform((val) => normalizePhone(val))
-  .optional();
+  .transform((val) => normalizePhone(val));
+
+export const optionalPhoneSchema = requiredPhoneSchema.optional();

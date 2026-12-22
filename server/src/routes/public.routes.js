@@ -13,12 +13,12 @@ import {
   publicLookupLimiter
 } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
-import { optionalPhoneSchema } from '../utils/phone.js';
+import { requiredPhoneSchema } from '../utils/phone.js';
 
 const joinPublicBodySchema = z.strictObject({
   joinCode: z.string().trim().min(1).max(32),
   customerName: z.string().trim().min(1).max(80),
-  customerPhone: optionalPhoneSchema
+  customerPhone: requiredPhoneSchema
 });
 
 export const publicRouter = Router();
