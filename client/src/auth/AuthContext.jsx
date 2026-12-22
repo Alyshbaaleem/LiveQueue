@@ -115,6 +115,10 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  const updateBusiness = useCallback((patch) => {
+    setBusiness((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
+
   const value = useMemo(
     () => ({
       token,
@@ -125,8 +129,18 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      updateBusiness,
     }),
-    [token, user, business, isInitializing, login, register, logout],
+    [
+      token,
+      user,
+      business,
+      isInitializing,
+      login,
+      register,
+      logout,
+      updateBusiness,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

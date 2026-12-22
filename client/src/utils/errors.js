@@ -90,6 +90,42 @@ export function mapApiError(error, context = 'generic') {
     }
   }
 
+  if (context === 'staffList') {
+    if (status === 403 || code === 'FORBIDDEN') {
+      return 'Only owners can manage staff.';
+    }
+  }
+
+  if (context === 'createStaff') {
+    if (status === 409 || code === 'CONFLICT') {
+      return 'An account with this email already exists.';
+    }
+    if (status === 400 || code === 'VALIDATION_ERROR') {
+      return 'Please check the staff name, email, and password.';
+    }
+  }
+
+  if (context === 'toggleStaff') {
+    if (status === 409 || code === 'CONFLICT') {
+      return 'You cannot deactivate your own account.';
+    }
+    if (status === 404 || code === 'NOT_FOUND') {
+      return 'Staff member was not found.';
+    }
+  }
+
+  if (context === 'rotateJoinCode') {
+    if (status === 404 || code === 'NOT_FOUND') {
+      return 'Business was not found.';
+    }
+  }
+
+  if (context === 'togglePublicJoin') {
+    if (status === 400 || code === 'VALIDATION_ERROR') {
+      return 'Unable to update public join setting.';
+    }
+  }
+
   if (status === 401 || code === 'UNAUTHORIZED') {
     return 'Your session has expired. Please log in again.';
   }
