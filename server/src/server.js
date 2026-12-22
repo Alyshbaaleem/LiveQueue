@@ -8,6 +8,8 @@ async function start() {
 
   const app = createApp();
   const server = http.createServer(app);
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
 
   server.listen(env.PORT, () => {
     console.log(`QueueFlow server listening on port ${env.PORT}`);
