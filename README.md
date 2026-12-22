@@ -2,7 +2,7 @@
 
 Real-time, multi-tenant queue management for clinics and salons—customers scan a QR code to take a token and track their live turn without installing an app.
 
-**Live Demo:** [LIVE_URL](https://LIVE_URL)
+**Live Demo:** [LIVE_URL]([https://LIVE_URL](https://livequeue-client.vercel.app)
 
 ## Screenshots
 
