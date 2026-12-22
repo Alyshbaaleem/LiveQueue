@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/*
+ * QueueFlow Option A palette (clean, light, teal).
+ * Only these theme tokens are defined so no stray colors can be used.
+ * --color-error (#B91C1C) provides ~6.47:1 contrast on white (#FFFFFF).
+ */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-bg: #F7F7F5;
+  --color-surface: #FFFFFF;
+  --color-border: #E4E4E7;
+  --color-text: #18181B;
+  --color-text-secondary: #52525B;
+  --color-input-border: #71717A;
+  --color-accent: #0F766E;
+  --color-accent-tint: #E6F4F1;
+  --color-accent-dark: #0B5A53;
+  --color-error: #B91C1C;
+
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  select,
+  textarea {
+    font: inherit;
+    font-size: max(1rem, 1em);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
