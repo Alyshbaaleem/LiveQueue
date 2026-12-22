@@ -10,7 +10,7 @@ export async function rotateBusinessJoinCode({ businessId }) {
   const updated = await Business.findByIdAndUpdate(
     businessId,
     { $set: { joinCode } },
-    { new: true }
+    { returnDocument: 'after' }
   ).select('+joinCode');
 
   if (!updated) {
@@ -27,7 +27,7 @@ export async function setBusinessPublicJoin({ businessId, enabled }) {
   const updated = await Business.findByIdAndUpdate(
     businessId,
     { $set: { publicJoinEnabled: enabled } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!updated) {
