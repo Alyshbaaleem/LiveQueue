@@ -2,26 +2,46 @@ import { describe, expect, it } from 'vitest';
 import { normalizePhone } from './phone';
 
 describe('normalizePhone', () => {
-  it('normalizes 03001234567 to +923001234567', () => {
+  it('normalizes 03001234567, 03215678960, and 03451234567 to +92...', () => {
     expect(normalizePhone('03001234567')).toEqual({
       valid: true,
       normalized: '+923001234567',
       error: null,
     });
+    expect(normalizePhone('03215678960')).toEqual({
+      valid: true,
+      normalized: '+923215678960',
+      error: null,
+    });
+    expect(normalizePhone('03451234567')).toEqual({
+      valid: true,
+      normalized: '+923451234567',
+      error: null,
+    });
   });
 
-  it('keeps +923001234567 as +923001234567', () => {
+  it('keeps +923001234567 and +923215678960 as +92...', () => {
     expect(normalizePhone('+923001234567')).toEqual({
       valid: true,
       normalized: '+923001234567',
       error: null,
     });
+    expect(normalizePhone('+923215678960')).toEqual({
+      valid: true,
+      normalized: '+923215678960',
+      error: null,
+    });
   });
 
-  it('normalizes 923001234567 to +923001234567', () => {
+  it('normalizes 923001234567 and 923215678960 to +92...', () => {
     expect(normalizePhone('923001234567')).toEqual({
       valid: true,
       normalized: '+923001234567',
+      error: null,
+    });
+    expect(normalizePhone('923215678960')).toEqual({
+      valid: true,
+      normalized: '+923215678960',
       error: null,
     });
   });
@@ -47,6 +67,24 @@ describe('normalizePhone', () => {
     });
   });
 
+  it('counts digits for 0-prefixed numbers with wrong digit count (e.g. 0321567896)', () => {
+    const res10 = normalizePhone('0321567896');
+    expect(res10).toEqual({
+      valid: false,
+      normalized: null,
+      error:
+        'Pakistani mobile numbers have 11 digits (03XX XXXXXXX). You entered 10.',
+    });
+
+    const res12 = normalizePhone('032156789601');
+    expect(res12).toEqual({
+      valid: false,
+      normalized: null,
+      error:
+        'Pakistani mobile numbers have 11 digits (03XX XXXXXXX). You entered 12.',
+    });
+  });
+
   it('rejects garbage input with a friendly error message', () => {
     const result = normalizePhone('garbage');
     expect(result.valid).toBe(false);
@@ -56,9 +94,7 @@ describe('normalizePhone', () => {
     );
   });
 
-  it('rejects incomplete or invalid digit lengths', () => {
-    expect(normalizePhone('0300123').valid).toBe(false);
-    expect(normalizePhone('030012345678').valid).toBe(false);
+  it('rejects non-0/non-92 digit strings', () => {
     expect(normalizePhone('1234567890').valid).toBe(false);
   });
 });
